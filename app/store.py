@@ -418,6 +418,17 @@ def get_skill(name: str) -> dict | None:
 
 
 def skill_allowed(skill: dict, user: dict) -> bool:
+    """Role rule below, OR a dashboard built from this report was granted to the user on the admin access page."""
+    if _skill_allowed_role(skill, user):
+        return True
+    try:
+        from . import dash_access
+        return dash_access.granted_skill(skill, user)
+    except Exception:
+        return False
+
+
+def _skill_allowed_role(skill: dict, user: dict) -> bool:
     """Role must be listed on the report (or the report is open to all) AND the role must be able
     to read at least one of the report's views - so a Purchase user never even sees a production report."""
     from .access import skill_tables, table_ok
@@ -501,7 +512,7 @@ def set_user_contact(user_id: int, email: str | None = None, phone: str | None =
             c.execute(update(users).where(users.c.id == user_id).values(**vals))
 
 
-THEMES = ["aurora", "arc", "holo", "forge", "titan", "atlas"]          # Nova retired (old ticks read as Holo)
+THEMES = ["aurora", "arc", "holo", "forge", "titan", "atlas", "orion"]          # Nova retired (old ticks read as Holo)
 POWER_ONLY_THEMES = {"atlas"}        # only admin / manager roles, even if ticked for someone else
 
 

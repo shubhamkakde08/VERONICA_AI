@@ -1,0 +1,182 @@
+<!doctype html>
+<html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Seamless &amp; BA Production + Scrap</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<style>
+:root{--font:'Plus Jakarta Sans','Segoe UI',system-ui,sans-serif;--mono:'JetBrains Mono',ui-monospace,monospace;
+ --bg:#070d1a;--panel:#0e1729;--panel2:#13203a;--border:#22324f;--grid:rgba(148,170,210,.12);--text:#e8eefb;--muted:#8fa3c4;
+ --a1:#3b8cff;--a2:#22d3ee;--a3:#a78bfa;--a4:#f59e0b;--a5:#34d399;--bad:#f43f5e;--good:#22c55e;--shadow:0 14px 34px -18px rgba(0,0,0,.7);--r:14px}
+:root[data-theme=light]{--bg:#eef2f8;--panel:#ffffff;--panel2:#f3f6fb;--border:#d9e1ee;--grid:rgba(20,40,80,.08);--text:#0f1d36;--muted:#5a6c8a;--shadow:0 10px 26px -18px rgba(15,29,54,.35)}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 var(--font)}
+.app{max-width:1600px;margin:0 auto;padding:18px 20px 60px}
+header{display:flex;flex-wrap:wrap;align-items:center;gap:12px;margin-bottom:12px}
+header h1{margin:0;font-size:21px;letter-spacing:-.01em}header h1 small{display:block;font:500 12.5px var(--font);color:var(--muted);margin-top:3px}
+.sp{flex:1}.btn{font:600 12.5px var(--font);padding:8px 13px;border-radius:10px;border:1px solid var(--border);background:var(--panel);color:var(--text);cursor:pointer}
+.btn:hover{border-color:var(--a1)}.btn.pri{background:var(--a1);border-color:transparent;color:#fff}
+.tabs{display:flex;gap:6px;margin:4px 0 12px;flex-wrap:wrap}.tab{font:700 13px var(--font);padding:9px 16px;border-radius:11px;border:1px solid var(--border);background:var(--panel);color:var(--muted);cursor:pointer}
+.tab.on{color:#fff;background:var(--a1);border-color:transparent}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);box-shadow:var(--shadow);padding:14px 16px;min-width:0}
+.card h3{margin:0 0 10px;font-size:14.5px;display:flex;align-items:center;gap:8px;flex-wrap:wrap}.card h3 .tag{margin-left:auto;font:600 11px var(--font);color:var(--muted);padding:3px 9px;border:1px solid var(--border);border-radius:20px}
+.sl{display:grid;gap:10px}.sl .row{display:flex;flex-wrap:wrap;gap:6px;align-items:center}.sl b{font:700 10.5px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.05em;min-width:92px}
+.chip{font:600 12px var(--font);padding:5px 11px;border-radius:16px;border:1px solid var(--border);background:var(--panel2);color:var(--text);cursor:pointer;user-select:none}
+.chip.on{background:color-mix(in srgb,var(--a1) 22%,transparent);border-color:var(--a1)}.chip.off{opacity:.4;cursor:default}
+select{font:500 12.5px var(--font);color:var(--text);background:var(--panel2);border:1px solid var(--border);border-radius:9px;padding:6px 9px;max-width:280px}
+.kp{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px;margin:12px 0}@media(max-width:1000px){.kp{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.kp>div{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:13px 15px;box-shadow:var(--shadow);position:relative;overflow:hidden}
+.kp>div:before{content:"";position:absolute;left:0;top:12px;bottom:12px;width:3px;border-radius:0 3px 3px 0;background:var(--kc,var(--a1))}
+.kp span{font:700 11px var(--font);color:var(--muted);text-transform:uppercase;letter-spacing:.05em}.kp b{display:block;font:700 24px var(--mono);margin:4px 0 2px}.kp b em{font:600 12px var(--font);font-style:normal;color:var(--muted);margin-left:4px}
+.kp p{margin:0;font-size:11.5px;color:var(--muted)}.dl{font:600 11px var(--font);margin-top:4px}.dl.up{color:var(--bad)}.dl.dn{color:var(--good)}.dl.eq{color:var(--muted)}.dl.upg{color:var(--good)}.dl.dnb{color:var(--bad)}
+.ins ol{margin:0;padding-left:20px;display:grid;grid-template-columns:1fr 1fr;gap:6px 26px;font-size:13px}@media(max-width:1100px){.ins ol{grid-template-columns:1fr}}
+.ins li::marker{color:var(--a1);font-weight:700}.ins li.w::marker{color:var(--bad)}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:14px;margin-top:14px}.c12{grid-column:span 12}.c8{grid-column:span 8}.c7{grid-column:span 7}.c6{grid-column:span 6}.c5{grid-column:span 5}.c4{grid-column:span 4}
+@media(max-width:1200px){.c4,.c5,.c7,.c8{grid-column:span 12}.c6{grid-column:span 12}}
+.cv{position:relative;height:280px}
+table{width:100%;border-collapse:collapse;font-size:12.3px}th{text-align:right;color:var(--muted);font-weight:700;padding:7px 8px;border-bottom:1px solid var(--border);white-space:nowrap;position:sticky;top:0;background:var(--panel);z-index:1}
+td{text-align:right;padding:6px 8px;border-bottom:1px solid var(--grid);white-space:nowrap;font-family:var(--mono);font-size:12px}
+th.t,td.t{text-align:left;font-family:var(--font)}td.t{font-size:12.3px;max-width:320px;overflow:hidden;text-overflow:ellipsis}
+tr.pl td{background:color-mix(in srgb,var(--a1) 12%,var(--panel));font-weight:700;cursor:pointer}tr.gr td{background:var(--panel2);font-weight:700}tr.tot td{font-weight:800;border-top:2px solid var(--border)}
+tr.pr td.t:first-child{padding-left:30px}tbody tr:hover td{background:color-mix(in srgb,var(--a1) 8%,transparent)}
+th.grp{text-align:center;border-left:2px solid var(--border)}td.bl,th.bl{border-left:2px solid var(--border)}
+.hi{color:var(--bad);font-weight:700}.sc{max-height:560px;overflow:auto;border:1px solid var(--border);border-radius:10px}
+.bar{display:grid;grid-template-columns:minmax(0,1.1fr) 2fr auto;gap:8px;align-items:center;font-size:12.3px;padding:4px 0}.bar .tr{height:10px;background:var(--panel2);border-radius:5px;overflow:hidden}.bar i{display:block;height:100%;border-radius:5px}
+.bar span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bar b{font:600 12px var(--mono)}
+.note{font-size:12px;color:var(--muted);line-height:1.5}.note b{color:var(--text)}
+.badge{display:inline-block;font:700 10px var(--font);padding:2px 7px;border-radius:8px;background:rgba(244,63,94,.15);color:var(--bad)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--a1);padding:10px 16px;border-radius:12px;display:none;z-index:99;box-shadow:var(--shadow)}
+.empty{padding:40px;text-align:center;color:var(--muted)}
+</style></head><body><div class="app">
+<header><h1>Seamless &amp; BA Production + Scrap<small id="sub"></small></h1><span class="sp"></span>
+<button class="btn" id="bTheme" type="button">Theme</button><button class="btn" id="bReset" type="button">↺ Reset</button><button class="btn pri" id="bXl" type="button">⤓ Excel</button></header>
+<div class="tabs" id="tabs"><button class="tab" data-t="sum">Summary · all plants</button><button class="tab" data-t="ba">BA · BA + SMLST</button><button class="tab" data-t="smls">SMLS · SMLP2 + SMLSP</button></div>
+<section class="card sl" id="sl"></section>
+<section class="kp" id="kp"></section>
+<section class="card ins"><h3>Insights <span class="tag">calculated from the selection</span></h3><ol id="ins"></ol></section>
+<div class="g">
+ <div class="card c12"><h3>Job card-wise production &amp; scrap <span class="tag">Plant › Item group › Process × FINAL / INTER · click a plant to fold</span></h3><div class="sc" id="mat"></div>
+  <p class="note">Prod + scrap = Power BI “Job Cardwise Prod Qty”. Scrap MT = Power BI “Plant-Job Cardwise Scrap %” (that visual shows tonnage, not a percent). The <b>Scrap %</b> column here is the true rate: scrap ÷ (production + scrap).</p></div>
+ <div class="card c8"><h3>Monthly trend <span class="tag">prod + scrap MT by plant · scrap % line</span></h3><div class="cv"><canvas id="cTrend"></canvas></div></div>
+ <div class="card c4"><h3>Scrap by process — Pareto <span class="tag">share of scrap MT</span></h3><div id="pareto"></div></div>
+ <div class="card c4"><h3>By final grade</h3><div id="fg"></div></div>
+ <div class="card c4"><h3>By item group <span class="tag">U-tube in FG Seamless</span></h3><div id="ig"></div></div>
+ <div class="card c4"><h3>By plant</h3><div id="pl"></div></div>
+ <div class="card c6"><h3>Machines by scrap % <span class="tag">min 10 MT prod + scrap</span></h3><div class="sc" style="max-height:380px" id="mach"></div></div>
+ <div class="card c6"><h3>Operators by scrap % <span class="tag">EMP_NAME1 · min 10 MT</span></h3><div class="sc" style="max-height:380px" id="opr"></div></div>
+ <div class="card c12"><h3>Data quality <span class="tag">rows where prod + scrap ≠ production + scrap (more than 1 kg)</span></h3><div class="sc" style="max-height:300px" id="dq"></div></div>
+ <div class="card c12 note"><b>How to read this.</b> Production = SUM(QTYRECD), Prod + scrap = SUM(QTYPROD), Scrap = SUM(ACTUAL_RM_SCRAP) from VIEW_TUBING_PBI, in MT. Job cards = distinct WO_VRNO, so plant rows do not add up to the total when one job card runs in two plants.
+  <b>Production sums every process stage</b> — one tube is counted at each stage it passes (drawing → annealing → degreasing …), so it is process throughput, not finished output; finished output = FINAL job cards at the plant's last process.
+  Month buttons work on whole months. Item group FG Seamless includes Seamless U-Tube; BA lines of FG Seamless on machine “Bright Against Solution” are shown as process “Bright Annealling Against Solution” (same as Power BI).</div>
+</div></div><div id="toast"></div>
+<script>
+'use strict';
+const D=/*@@DATA@@*/null;
+const $=s=>document.querySelector(s),E=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const N2=v=>(+v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2}),N0=v=>(+v||0).toLocaleString('en-IN',{maximumFractionDigits:0}),MT=kg=>N2(kg/1000),PC=v=>(isFinite(v)?v:0).toFixed(2)+'%';
+const cv=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const ls={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2400)}
+const th=ls.get('tub_theme');if(th)document.documentElement.dataset.theme=th;
+$('#bTheme').onclick=()=>{const n=document.documentElement.dataset.theme==='light'?'dark':'light';document.documentElement.dataset.theme=n;ls.set('tub_theme',n);render()};
+if(!D||!D.rows||!D.rows.length){document.querySelector('.app').insertAdjacentHTML('beforeend','<div class="card empty">No production lines in this period.</div>');throw 0}
+const dn=D.dims,MON=dn.m.slice().sort(),MI=Object.fromEntries(dn.m.map((m,i)=>[m,i]));
+const mlab=m=>new Date(m+'-01T00:00:00').toLocaleDateString('en-IN',{month:'short',year:'2-digit'});
+const R=D.rows.map(r=>({m:dn.m[r[0]],p:dn.p[r[1]],g:dn.g[r[2]],pr:dn.pr[r[3]],j:dn.j[r[4]],e:dn.e[r[5]],fg:dn.fg[r[6]],op:dn.op[r[7]],qr:r[8],qp:r[9],sc:r[10],n:r[11],wo:r[12]}));
+const S={tab:'sum',m:new Set(D.sel&&D.sel.length?D.sel:MON),p:new Set(),g:'',j:'',e:'',fg:''};
+const PRESET={sum:[],ba:D.ba,smls:D.smls};
+$('#sub').textContent=`FY ${D.fy} · ${D.source} · built ${D.built} · Power BI: Seamless(Pipe_Tube_BA) Production Details`;
+function setTab(t){S.tab=t;S.p=new Set(PRESET[t]);document.querySelectorAll('.tab').forEach(b=>b.classList.toggle('on',b.dataset.t===t));render()}
+$('#tabs').onclick=e=>{const b=e.target.closest('.tab');if(b)setTab(b.dataset.t)};
+$('#bReset').onclick=()=>{S.m=new Set(D.sel&&D.sel.length?D.sel:MON);S.g=S.j=S.e=S.fg='';setTab(S.tab)};
+function filt(skipM){return R.filter(r=>(skipM||S.m.has(r.m))&&(!S.p.size||S.p.has(r.p))&&(!S.g||r.g===S.g)&&(!S.j||r.j===S.j)&&(!S.e||r.e===S.e)&&(!S.fg||r.fg===S.fg))}
+function tot(L){let qr=0,qp=0,sc=0;const w=new Set();for(const r of L){qr+=r.qr;qp+=r.qp;sc+=r.sc;for(const x of r.wo)w.add(x)}return {qr,qp,sc,jc:w.size,pct:qp?sc/qp*100:0}}
+function grp(L,k){const m=new Map();for(const r of L){const key=typeof k==='function'?k(r):r[k];let a=m.get(key);if(!a){a={k:key,L:[]};m.set(key,a)}a.L.push(r)}return [...m.values()].map(a=>({k:a.k,...tot(a.L),L:a.L}))}
+function slicers(){const base=R.filter(r=>(!S.p.size||S.p.has(r.p)));const opt=k=>[...new Set(base.map(r=>r[k]))].sort();
+ const sel=(k,lab)=>`<select data-k="${k}"><option value="">All ${lab}</option>${opt(k).map(v=>`<option${S[k]===v?' selected':''}>${E(v)}</option>`).join('')}</select>`;
+ const fyM=[];{const s=new Date(D.fy_start+'T00:00:00');for(let i=0;i<12;i++){const d=new Date(s.getFullYear(),s.getMonth()+i,1);fyM.push(d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0'))}}
+ const extra=MON.filter(m=>!fyM.includes(m));
+ $('#sl').innerHTML=`<div class="row"><b>Months</b>${extra.concat(fyM).map(m=>`<span class="chip ${S.m.has(m)?'on':''} ${MI[m]==null?'off':''}" data-m="${m}">${mlab(m)}</span>`).join('')}<span class="chip" data-m="*">All</span><span class="chip" data-m="last">Last month</span></div>
+ <div class="row"><b>Plants</b>${[...new Set(R.map(r=>r.p))].sort().map(p=>`<span class="chip ${S.p.has(p)?'on':''}" data-p="${E(p)}">${E(p)}</span>`).join('')}<span class="chip" data-p="*">All plants</span></div>
+ <div class="row"><b>Filters</b>${sel('g','item groups')}${sel('j','job card types')}${sel('e','machines')}${sel('fg','final grades')}</div>`}
+$('#sl').addEventListener('click',e=>{const c=e.target.closest('.chip');if(!c||c.classList.contains('off'))return;
+ if(c.dataset.m){const m=c.dataset.m;if(m==='*')S.m=new Set(MON);else if(m==='last'){const l=MON.filter(x=>MI[x]!=null);S.m=new Set([l[l.length-1]])}else{if(S.m.has(m)&&S.m.size>1)S.m.delete(m);else S.m.add(m)}}
+ else if(c.dataset.p){const p=c.dataset.p;if(p==='*')S.p=new Set();else S.p.has(p)?S.p.delete(p):S.p.add(p)}render()});
+$('#sl').addEventListener('change',e=>{const s=e.target.closest('select');if(s){S[s.dataset.k]=s.value;render()}});
+let charts={};
+function render(){slicers();Object.values(charts).forEach(c=>c.destroy());charts={};
+ const L=filt(),T=tot(L),months=[...S.m].filter(m=>MI[m]!=null).sort();
+ // previous month comparison: last selected month vs the month before it
+ const last=months[months.length-1],prevM=MON[MON.indexOf(last)-1];
+ const LA=filt(true),cur=tot(LA.filter(r=>r.m===last)),prv=prevM?tot(LA.filter(r=>r.m===prevM)):null;
+ const fyAll=tot(LA.filter(r=>r.m>=D.fy_start.slice(0,7)));
+ const cmp=(a,b,fmt,goodUp)=>{if(b==null)return '<div class="dl eq">No earlier month to compare</div>';const d=a-b,p=b?d/Math.abs(b)*100:0;const c=Math.abs(p)<.5?'eq':(d>0)===goodUp?'upg':'dnb';return `<div class="dl ${c}">${d>=0?'▲':'▼'} ${fmt(Math.abs(d))} (${Math.abs(p).toFixed(1)}%) ${mlab(last)} vs ${mlab(prevM)}</div>`};
+ const one=months.length>=1&&prv;
+ $('#kp').innerHTML=[
+  ['Production',`${MT(T.qr)}<em>MT</em>`,'SUM(QTYRECD) · every process stage',one?cmp(cur.qr/1000,prv.qr/1000,v=>N2(v)+' MT',true):'','var(--a1)'],
+  ['Production + scrap',`${MT(T.qp)}<em>MT</em>`,'SUM(QTYPROD)',one?cmp(cur.qp/1000,prv.qp/1000,v=>N2(v)+' MT',true):'','var(--a2)'],
+  ['Scrap',`${MT(T.sc)}<em>MT</em>`,'SUM(ACTUAL_RM_SCRAP)',one?cmp(cur.sc/1000,prv.sc/1000,v=>N2(v)+' MT',false):'','var(--a4)'],
+  ['Scrap %',PC(T.pct),`Scrap ÷ (production + scrap) · FY ${PC(fyAll.pct)}`,one?cmp(cur.pct,prv.pct,v=>v.toFixed(2)+' pp',false).replace(/\(\d+\.\d%\) /,''):'',T.pct>fyAll.pct+.2?'var(--bad)':'var(--a5)'],
+  ['Job cards',N0(T.jc),'Distinct WO_VRNO',one?cmp(cur.jc,prv.jc,N0,true):'','var(--a3)']].map(k=>`<div style="--kc:${k[4]}"><span>${k[0]}</span><b>${k[1]}</b><p>${k[2]}</p>${k[3]}</div>`).join('');
+ // matrix
+ const plants=grp(L,'p').sort((a,b)=>a.k.localeCompare(b.k));
+ const fi=x=>tot(x.L.filter(r=>r.j==='FINAL')),ii=x=>tot(x.L.filter(r=>r.j==='INTER'));
+ const cells=x=>{const f=fi(x),i=ii(x);return `<td class="bl">${MT(f.qp)}</td><td>${MT(i.qp)}</td><td><b>${MT(x.qp)}</b></td><td class="bl">${MT(f.sc)}</td><td>${MT(i.sc)}</td><td><b>${MT(x.sc)}</b></td><td class="bl ${x.pct>5&&x.qp>=5000?'hi':''}">${PC(x.pct)}</td><td>${MT(x.qr)}</td><td>${N0(x.jc)}</td>`};
+ const fold=window.__fold||(window.__fold=new Set());
+ let h=`<table><thead><tr><th class="t" rowspan="2">Plant › item group › process</th><th class="grp" colspan="3">Prod + scrap MT</th><th class="grp" colspan="3">Scrap MT</th><th class="grp" rowspan="2">Scrap %</th><th rowspan="2">Production MT</th><th rowspan="2">Job cards</th></tr><tr><th class="bl">FINAL</th><th>INTER</th><th>Total</th><th class="bl">FINAL</th><th>INTER</th><th>Total</th></tr></thead><tbody>`;
+ for(const p of plants){h+=`<tr class="pl" data-f="${E(p.k)}"><td class="t">${fold.has(p.k)?'▸':'▾'} ${E(p.k)}</td>${cells(p)}</tr>`;if(fold.has(p.k))continue;
+  for(const g of grp(p.L,'g').sort((a,b)=>b.qp-a.qp)){h+=`<tr class="gr"><td class="t">&nbsp;&nbsp;${E(g.k)}</td>${cells(g)}</tr>`;
+   for(const r of grp(g.L,'pr').sort((a,b)=>b.qp-a.qp))h+=`<tr class="pr"><td class="t" title="${E(r.k)}">${E(r.k)}</td>${cells(r)}</tr>`}}
+ h+=`<tr class="tot"><td class="t">Total</td>${cells({...T,L})}</tr></tbody></table>`;$('#mat').innerHTML=h;
+ $('#mat').querySelectorAll('tr.pl').forEach(r=>r.onclick=()=>{const k=r.dataset.f;fold.has(k)?fold.delete(k):fold.add(k);render()});
+ // bars
+ const bars=(el,arr,val,lab,color,mx)=>{mx=mx||Math.max(1,...arr.map(val));$(el).innerHTML=arr.map(x=>`<div class="bar"><span title="${E(x.k)}">${E(x.k)}</span><div class="tr"><i style="width:${val(x)/mx*100}%;background:${color}"></i></div><b>${lab(x)}</b></div>`).join('')||'<p class="note">No data.</p>'};
+ const proc=grp(L,r=>r.p+' · '+r.pr).filter(x=>x.sc>0).sort((a,b)=>b.sc-a.sc),sct=T.sc||1;let cum=0;
+ bars('#pareto',proc.slice(0,10),x=>x.sc,x=>{cum+=x.sc;return `${MT(x.sc)} MT · ${PC(x.sc/sct*100)}`},'var(--a4)');
+ bars('#fg',grp(L,'fg').sort((a,b)=>b.qp-a.qp),x=>x.qp,x=>`${MT(x.qp)} MT · ${PC(x.pct)}`,'var(--a3)');
+ bars('#ig',grp(L,'g').sort((a,b)=>b.qp-a.qp),x=>x.qp,x=>`${MT(x.qp)} MT · ${PC(x.pct)}`,'var(--a2)');
+ bars('#pl',plants.slice().sort((a,b)=>b.qp-a.qp),x=>x.qp,x=>`${MT(x.qp)} MT · ${PC(x.pct)}`,'var(--a1)');
+ const lead=(el,k,head)=>{const a=grp(L,k).filter(x=>x.qp>=10000).sort((a,b)=>b.pct-a.pct);
+  $(el).innerHTML=`<table><thead><tr><th class="t">${head}</th><th>Prod + scrap MT</th><th>Scrap MT</th><th>Scrap %</th><th>Job cards</th></tr></thead><tbody>${a.map((x,i)=>`<tr><td class="t" title="${E(x.k)}">${i<5?'<span class="badge">TOP '+(i+1)+'</span> ':''}${E(x.k)}</td><td>${MT(x.qp)}</td><td>${MT(x.sc)}</td><td class="${x.pct>T.pct*1.5?'hi':''}">${PC(x.pct)}</td><td>${N0(x.jc)}</td></tr>`).join('')||'<tr><td class="t" colspan="5">None above 10 MT.</td></tr>'}</tbody></table>`};
+ lead('#mach','e','Machine (EQPT_NAME)');lead('#opr','op','Operator (EMP_NAME1)');
+ const dq=(D.dq||[]).filter(r=>(!S.p.size||S.p.has(r[2]))&&S.m.has(r[0].slice(0,7)));
+ $('#dq').innerHTML=dq.length?`<table><thead><tr><th class="t">Date</th><th class="t">Voucher</th><th class="t">Plant</th><th class="t">Process</th><th class="t">Machine</th><th class="t">Job card</th><th>Production kg</th><th>Scrap kg</th><th>Prod + scrap kg</th><th>Unexplained kg</th></tr></thead><tbody>${dq.map(r=>`<tr><td class="t">${E(r[0])}</td><td class="t">${E(r[1])}</td><td class="t">${E(r[2])}</td><td class="t">${E(r[3])}</td><td class="t">${E(r[4])}</td><td class="t">${E(r[5])}</td><td>${N2(r[6])}</td><td>${N2(r[7])}</td><td>${N2(r[8])}</td><td class="hi">${N2(r[8]-r[6]-r[7])}</td></tr>`).join('')}</tbody></table>`:'<p class="note" style="padding:8px">No mismatched rows in the selection.</p>';
+ // trend chart
+ if(typeof Chart!=='undefined'){const LP=filt(true),pls=[...new Set(LP.map(r=>r.p))].sort(),cols=[cv('--a1'),cv('--a2'),cv('--a3'),cv('--a4'),cv('--a5'),'#f472b6'];
+  const ms=MON.filter(m=>MI[m]!=null),grid=cv('--grid'),mut=cv('--muted');
+  const ds=pls.map((p,i)=>({type:'bar',label:p,stack:'s',backgroundColor:cols[i%cols.length],borderRadius:3,data:ms.map(m=>tot(LP.filter(r=>r.p===p&&r.m===m)).qp/1000),yAxisID:'y'}));
+  ds.push({type:'line',label:'Scrap %',data:ms.map(m=>tot(LP.filter(r=>r.m===m)).pct),borderColor:cv('--bad'),backgroundColor:cv('--bad'),yAxisID:'y1',tension:.3,pointRadius:4});
+  charts.t=new Chart($('#cTrend'),{data:{labels:ms.map(mlab),datasets:ds},options:{responsive:true,maintainAspectRatio:false,interaction:{mode:'index',intersect:false},
+   plugins:{legend:{labels:{color:mut,boxWidth:10}},tooltip:{callbacks:{label:c=>c.dataset.yAxisID==='y1'?` Scrap %: ${PC(c.raw)}`:` ${c.dataset.label}: ${N2(c.raw)} MT`}}},
+   scales:{x:{stacked:true,grid:{color:grid},ticks:{color:mut}},y:{stacked:true,grid:{color:grid},ticks:{color:mut},title:{display:true,text:'MT',color:mut}},y1:{position:'right',grid:{display:false},ticks:{color:mut,callback:v=>v.toFixed(1)+'%'}}},
+   onClick:(e,a)=>{if(a.length){S.m=new Set([ms[a[0].index]]);render()}}}})}
+ insights(L,T,cur,prv,last,prevM,fyAll,proc,plants);
+}
+function insights(L,T,cur,prv,last,prevM,fyAll,proc,plants){const o=[],w=(s,b)=>o.push([s,b]);
+ if(proc.length){const t3=proc.slice(0,3),sh=t3.reduce((s,x)=>s+x.sc,0)/(T.sc||1)*100;w(`Pareto: top 3 scrap processes — ${t3.map(x=>`<b>${E(x.k)}</b> ${MT(x.sc)} MT`).join(' · ')} — hold <b>${PC(sh)}</b> of the scrap.`)}
+ if(prv){const d=cur.pct-prv.pct,f=cur.pct-fyAll.pct;w(`Scrap % in <b>${mlab(last)}</b> is ${PC(cur.pct)}, ${d>=0?'▲':'▼'} ${Math.abs(d).toFixed(2)} pp vs ${mlab(prevM)} and ${f>=0?'▲':'▼'} ${Math.abs(f).toFixed(2)} pp vs the FY average (${PC(fyAll.pct)}).`,f>.2)}
+ const rl=[];for(const p of plants)for(const r of grp(p.L,x=>x.pr+'|'+x.j))if(r.qp>=5000&&r.pct>5)rl.push({k:p.k+' · '+r.k.replace('|',' · '),pct:r.pct,qp:r.qp});
+ rl.sort((a,b)=>b.pct-a.pct);w(rl.length?`Scrap rate above 5% (min 5 MT): ${rl.slice(0,4).map(x=>`<b>${E(x.k)}</b> ${PC(x.pct)}`).join(' · ')}.`:'No process × job card type is above 5% scrap (min 5 MT).',rl.length>0);
+ if(prv){const d=cur.qr-prv.qr;w(`Production in <b>${mlab(last)}</b>: ${MT(cur.qr)} MT, ${d>=0?'▲':'▼'} ${MT(Math.abs(d))} MT (${prv.qr?Math.abs(d/prv.qr*100).toFixed(1):'–'}%) vs ${mlab(prevM)}.`+(()=>{const y=(D.prev||[]).filter(r=>r[0]===(+last.slice(0,4)-1)+last.slice(4)&&(!S.p.size||S.p.has(r[1])));return y.length?` Same month last FY: ${MT(y.reduce((s,r)=>s+r[2],0))} MT.`:' Same month last FY: not in the replica.'})())}
+ const ms=grp(L,'e').filter(x=>x.qp>=10000).sort((a,b)=>b.pct-a.pct).slice(0,3);if(ms.length)w(`Highest-scrap machines (min 10 MT): ${ms.map(x=>`<b>${E(x.k)}</b> ${PC(x.pct)}`).join(' · ')}.`);
+ const os=grp(L,'op').filter(x=>x.qp>=10000).sort((a,b)=>b.pct-a.pct).slice(0,3);if(os.length)w(`Highest-scrap operators (min 10 MT): ${os.map(x=>`<b>${E(x.k)}</b> ${PC(x.pct)}`).join(' · ')}.`);
+ const dq=(D.dq||[]).filter(r=>(!S.p.size||S.p.has(r[2]))&&S.m.has(r[0].slice(0,7)));if(dq.length)w(`<b>${dq.length}</b> rows where prod + scrap ≠ production + scrap (${N2(dq.reduce((s,r)=>s+r[8]-r[6]-r[7],0)/1000)} MT unexplained) — see Data quality.`,true);
+ // alert: yesterday vs 30-day average per plant
+ const dy=D.daily||[],lastD=dy.reduce((a,r)=>r[0]>a?r[0]:a,'');if(lastD){const t0=new Date(lastD+'T00:00:00'),from=new Date(t0-30*864e5).toISOString().slice(0,10);
+  const al=[];for(const p of [...new Set(dy.map(r=>r[1]))]){if(S.p.size&&!S.p.has(p))continue;const y=dy.filter(r=>r[1]===p&&r[0]===lastD),a=dy.filter(r=>r[1]===p&&r[0]>=from&&r[0]<lastD);
+   const yp=y.reduce((s,r)=>s+r[2],0),ys=y.reduce((s,r)=>s+r[3],0),ap=a.reduce((s,r)=>s+r[2],0),as=a.reduce((s,r)=>s+r[3],0);if(yp>1000&&ap&&as/ap>0&&ys/yp>1.5*as/ap)al.push(`<b>${E(p)}</b> ${PC(ys/yp*100)} vs ${PC(as/ap*100)}`)}
+  w(al.length?`Alert — scrap % on ${lastD} above 1.5× the 30-day average: ${al.join(' · ')}.`:`No plant's scrap % on ${lastD} is above 1.5× its 30-day average.`,al.length>0)}
+ $('#ins').innerHTML=o.map(x=>`<li class="${x[1]?'w':''}">${x[0]}</li>`).join('')}
+$('#bXl').onclick=async()=>{if(typeof ExcelJS==='undefined'){toast('Excel library not loaded');return}toast('Preparing Excel…');const L=filt(),T=tot(L),wb=new ExcelJS.Workbook();
+ const head={font:{bold:true,color:{argb:'FFFFFFFF'}},fill:{type:'pattern',pattern:'solid',fgColor:{argb:'FF0B2556'}}};
+ const sh=(n,h,rows,w)=>{const s=wb.addWorksheet(n,{views:[{state:'frozen',ySplit:1}]});s.addRow(h);s.getRow(1).eachCell(c=>Object.assign(c,head));rows.forEach(r=>s.addRow(r));s.columns.forEach((c,i)=>c.width=(w&&w[i])||14);return s};
+ const r2=v=>+(v/1000).toFixed(2),months=[...S.m].sort().map(mlab).join(', '),plants=S.p.size?[...S.p].join(', '):'All';
+ sh('Summary',['Measure','Value'],[['Months',months],['Plants',plants],['Item group',S.g||'All'],['Job card type',S.j||'All'],['Machine',S.e||'All'],['Final grade',S.fg||'All'],['Production MT',r2(T.qr)],['Prod + scrap MT',r2(T.qp)],['Scrap MT',r2(T.sc)],['Scrap %',+T.pct.toFixed(2)],['Job cards',T.jc]],[22,60]);
+ const rows=[];for(const p of grp(L,'p').sort((a,b)=>a.k.localeCompare(b.k)))for(const g of grp(p.L,'g'))for(const r of grp(g.L,'pr')){const f=tot(r.L.filter(x=>x.j==='FINAL')),i=tot(r.L.filter(x=>x.j==='INTER'));rows.push([p.k,g.k,r.k,r2(f.qp),r2(i.qp),r2(r.qp),r2(f.sc),r2(i.sc),r2(r.sc),+r.pct.toFixed(2),r2(r.qr),r.jc])}
+ sh('Job card matrix',['Plant','Item group','Process','FINAL prod+scrap MT','INTER prod+scrap MT','Total prod+scrap MT','FINAL scrap MT','INTER scrap MT','Total scrap MT','Scrap %','Production MT','Job cards'],rows,[9,16,32]);
+ const G=(n,k)=>sh(n,[n,'Production MT','Prod + scrap MT','Scrap MT','Scrap %','Job cards'],grp(L,k).sort((a,b)=>b.qp-a.qp).map(x=>[x.k,r2(x.qr),r2(x.qp),r2(x.sc),+x.pct.toFixed(2),x.jc]),[34]);
+ G('Month','m');G('Plant','p');G('Item group','g');G('Final grade','fg');G('Machine','e');G('Operator','op');
+ sh('Data quality',['Date','Voucher','Plant','Process','Machine','Job card','Production kg','Scrap kg','Prod + scrap kg'],(D.dq||[]),[11,14,8,24,30,14]);
+ const b=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([b],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Tubing_Production_${D.fy}.xlsx`;a.click();toast('Excel ready')};
+setTab('sum');
+</script></body></html>

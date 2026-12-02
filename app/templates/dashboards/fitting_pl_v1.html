@@ -1,0 +1,125 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Fitting Trading P&amp;L</title>
+<style>
+:root{--bg:#0b1220;--panel:#121b2e;--panel2:#18233a;--border:#24324d;--text:#e6edf7;--muted:#93a4c0;--a1:#3b8cff;--good:#22c55e;--bad:#ef4444;--warn:#f59e0b;--shadow:0 10px 30px -12px rgba(0,0,0,.5);--r:14px}
+:root[data-theme=light]{--bg:#f4f6fb;--panel:#fff;--panel2:#f1f4fa;--border:#dbe2ee;--text:#14213d;--muted:#5b6b86;--shadow:0 8px 24px -14px rgba(20,33,61,.35)}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--text);font:14px/1.45 'Segoe UI',system-ui,sans-serif}
+.app{max-width:1500px;margin:0 auto;padding:18px 16px 60px}
+header{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-bottom:14px}
+h1{font-size:21px;margin:0}h1 small{display:block;font-size:12.5px;color:var(--muted);font-weight:400;margin-top:2px}
+.sp{flex:1}.btn{border:1px solid var(--border);background:var(--panel);color:var(--text);border-radius:10px;padding:8px 12px;cursor:pointer;font:600 12.5px inherit}
+.btn.p{background:var(--a1);border-color:transparent;color:#fff}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:10px;margin-bottom:14px}
+.k{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:12px 14px;box-shadow:var(--shadow)}
+.k b{display:block;font-size:22px;margin-top:2px}.k span{color:var(--muted);font-size:12px}.k i{font-style:normal;color:var(--muted);font-size:11.5px;display:block}
+.k.good b{color:var(--good)}.k.bad b{color:var(--bad)}
+.card{background:var(--panel);border:1px solid var(--border);border-radius:var(--r);padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 10px;font-size:15px;display:flex;gap:8px;align-items:center;flex-wrap:wrap}.card h3 .sp{flex:1}
+.note{background:color-mix(in srgb,var(--warn) 14%,var(--panel));border:1px solid color-mix(in srgb,var(--warn) 50%,var(--border));border-radius:12px;padding:10px 12px;margin-bottom:14px;font-size:13px}
+.note ul{margin:4px 0 0 18px;padding:0}
+.tw{overflow:auto;max-height:70vh;border:1px solid var(--border);border-radius:10px}
+table{border-collapse:collapse;width:100%;font-size:12.5px}th,td{padding:6px 8px;border-bottom:1px solid var(--border);white-space:nowrap}
+th{position:sticky;top:0;background:var(--panel2);z-index:2;text-align:right;font-weight:600}th:first-child,td:first-child{text-align:left}
+td{text-align:right}td.t,th.t{text-align:left}tr.par td{background:color-mix(in srgb,var(--a1) 10%,var(--panel));font-weight:700;cursor:pointer}
+tr.tot td{background:var(--panel2);font-weight:800}tr.ln td:first-child{padding-left:22px}
+tr.ln{cursor:pointer}tr.ln:hover td,tr.it:hover td{background:var(--panel2)}
+.pos{color:var(--good)}.neg{color:var(--bad)}.mu{color:var(--muted)}
+th.g{text-align:center;border-left:2px solid var(--border)}td.gl,th.gl{border-left:2px solid var(--border)}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.tab{padding:6px 11px;border-radius:9px;border:1px solid var(--border);background:var(--panel2);cursor:pointer;font-size:12.5px}
+.tab.on{background:var(--a1);color:#fff;border-color:transparent}
+input[type=search]{background:var(--panel2);border:1px solid var(--border);color:var(--text);border-radius:9px;padding:7px 10px;min-width:220px}
+.bars{display:grid;gap:6px}.bar{display:grid;grid-template-columns:150px 1fr 110px;gap:8px;align-items:center;font-size:12.5px}
+.bar .tr{height:16px;background:var(--panel2);border-radius:6px;position:relative;overflow:hidden}.bar .tr i{position:absolute;top:0;bottom:0;border-radius:6px}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.two{grid-template-columns:1fr}.bar{grid-template-columns:110px 1fr 90px}}
+.how{font-size:13px;color:var(--muted)}.how b{color:var(--text)}
+.up{display:flex;gap:8px;align-items:center;flex-wrap:wrap}.up input[type=file]{color:var(--muted)}
+#toast{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:var(--panel);border:1px solid var(--a1);padding:10px 16px;border-radius:12px;display:none;z-index:99;box-shadow:var(--shadow)}
+</style></head><body>
+<div class="app">
+<header><h1 id="ttl">Fitting Trading P&amp;L<small id="sub"></small></h1><div class="sp"></div>
+<button class="btn" id="bTheme" type="button">Theme</button><button class="btn p" id="bXl" type="button">⬇ Excel</button></header>
+<div id="notes"></div>
+<div class="kpis" id="kpis"></div>
+<div class="card"><h3>Profit &amp; Loss — item type <span class="mu" style="font-weight:400;font-size:12px">click a row for its items · Profit / (Loss) = Closing + Sales − Purchase − Opening</span><span class="sp"></span>
+<label class="mu" style="font-size:12px"><input type="checkbox" id="cRate"> Rate / kg</label></h3><div class="tw" id="pl"></div></div>
+<div class="card" id="drill" style="display:none"><h3 id="dTitle"></h3><div class="tw" id="dTab"></div></div>
+<div class="card"><h3>Detail <span class="sp"></span><input type="search" id="q" placeholder="Search item code / name / type…"></h3>
+<div class="tabs" id="tabs"></div><div class="tw" id="det"></div></div>
+<div class="two">
+<div class="card"><h3>Profit / (Loss) by item type (₹ lakh)</h3><div class="bars" id="chP"></div></div>
+<div class="card"><h3>Sales vs Purchase by item type (₹ lakh) <span class="mu" style="font-weight:400;font-size:12px"><span style="color:var(--a1)">■</span> Sales / <span style="color:var(--warn)">■</span> Purchase</span></h3><div class="bars" id="chS"></div></div>
+</div>
+<div class="card"><h3>How the figures are calculated</h3><div class="how" id="how"></div></div>
+<div class="card"><h3>Upload stock sheet</h3><div class="how">Upload the ERP <b>"Stock Sheet Fitting - Itemwise"</b> Excel of a month (the month is read from its "Period from … to …" line). It becomes that month's closing stock and the next month's opening stock.</div>
+<div class="up" style="margin-top:10px"><input type="file" id="fUp" accept=".xlsx"><button class="btn p" id="bUp" type="button">Upload</button><span id="upMsg" class="mu"></span></div>
+<div id="snaps" class="mu" style="margin-top:8px;font-size:12px"></div></div>
+</div><div id="toast"></div>
+<script>
+'use strict';
+const D=/*@@DATA@@*/null, XL=/*@@XL@@*/"";
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const nf=(v,d=0)=>(+v||0).toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d});
+const L=v=>nf((v||0)/1e5,2), cls=v=>v<0?'neg':(v>0?'pos':'');
+function toast(t){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',2600)}
+try{const t=localStorage.getItem('fitpl_theme');if(t)document.documentElement.dataset.theme=t}catch(e){}
+$('#bTheme').onclick=()=>{const r=document.documentElement,n=r.dataset.theme==='light'?'dark':'light';r.dataset.theme=n;try{localStorage.setItem('fitpl_theme',n)}catch(e){}};
+$('#bXl').onclick=()=>{if(!XL){toast('Excel not in this page');return}const b=atob(XL),u=new Uint8Array(b.length);for(let i=0;i<b.length;i++)u[i]=b.charCodeAt(i);
+ const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([u],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download=`Fitting_Trading_PL_${D.meta.month}.xlsx`;a.click()};
+const M=D.meta,T=D.total;
+$('#sub').textContent=`${M.label} · godown GOLIA (trading fittings) · built ${M.built}`;
+$('#notes').innerHTML=M.notes.length?`<div class="note"><b>Please note</b><ul>${M.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul></div>`:'';
+const sales=T.sale[1],pr=T.profit;
+const K=[['Opening stock',L(T.open[1]),'₹ lakh · '+nf(T.open[0]/1000,2)+' MT'+(M.estimate?' · estimate':'')],['Purchase (GRN)',L(T.pur[1]),'₹ lakh · '+nf(T.pur[0]/1000,2)+' MT'],
+ ['Sales',L(sales),'₹ lakh · '+nf(T.sale[0]/1000,2)+' MT'],['Closing stock',L(T.close[1]),'₹ lakh · '+nf(T.close[0]/1000,2)+' MT'],
+ ['Profit / (Loss)',L(pr),'₹ lakh · '+(sales?nf(pr/sales*100,1)+'% of sales':''),pr>=0?'good':'bad'],
+ ['Cost of goods sold',L(T.open[1]+T.pur[1]-T.close[1]),'₹ lakh = Opening + Purchase − Closing']];
+$('#kpis').innerHTML=K.map(k=>`<div class="k ${k[3]||''}"><span>${k[0]}</span><b>${k[1]}</b><i>${k[2]}</i></div>`).join('');
+const BL=[['Opening','open'],['Purchase','pur'],['Sales','sale'],['Closing','close']];
+function plTable(){const rate=$('#cRate').checked,n=rate?3:2;
+ let h=`<table><thead><tr><th rowspan=2>Fitting / item type</th>${BL.map(b=>`<th class="g" colspan=${n}>${b[0]}</th>`).join('')}<th class="g" rowspan=2>Profit / (Loss) ₹</th></tr><tr>${BL.map(()=>`<th class="gl">Kg</th><th>₹</th>${rate?'<th>₹/kg</th>':''}`).join('')}</tr></thead><tbody>`;
+ const cells=x=>BL.map(b=>{const v=x[b[1]];return `<td class="gl">${nf(v[0],1)}</td><td>${nf(v[1])}</td>${rate?`<td>${v[0]?nf(v[1]/v[0],1):''}</td>`:''}`}).join('')+`<td class="gl ${cls(x.profit)}">${nf(x.profit)}</td>`;
+ D.parents.forEach(p=>{h+=`<tr class="par" data-p="${esc(p.parent)}"><td>${esc(p.parent)}</td>${cells(p)}</tr>`;
+  D.lines.filter(l=>l.parent===p.parent).forEach(l=>h+=`<tr class="ln" data-p="${esc(l.parent)}" data-t="${esc(l.type)}"><td>${esc(l.type)}</td>${cells(l)}</tr>`)});
+ h+=`<tr class="tot"><td>Grand Total</td>${cells(T)}</tr></tbody></table>`;$('#pl').innerHTML=h}
+plTable();$('#cRate').onchange=plTable;
+$('#pl').addEventListener('click',e=>{const r=e.target.closest('tr.ln,tr.par');if(!r)return;drill(r.dataset.p,r.dataset.t)});
+function itemRows(list){return list.map(i=>`<tr class="it"><td class="t">${esc(i.code)}</td><td class="t" title="${esc(i.name)}">${esc(i.name.slice(0,60))}</td><td class="t">${esc(i.type)}</td>
+ ${BL.map(b=>`<td class="gl">${nf(i[b[1]][2])}</td><td>${nf(i[b[1]][0],1)}</td><td>${nf(i[b[1]][1])}</td>`).join('')}<td class="gl ${cls(i.profit)}">${nf(i.profit)}</td></tr>`).join('')}
+const itemHead=`<thead><tr><th>Item code</th><th class="t">Item name</th><th class="t">Type</th>${BL.map(b=>`<th class="gl">${b[0]} Nos</th><th>Kg</th><th>₹</th>`).join('')}<th class="gl">Profit ₹</th></tr></thead>`;
+function drill(p,t){const L_=D.items.filter(i=>i.parent===p&&(!t||i.type===t)).sort((a,b)=>a.profit-b.profit);
+ $('#drill').style.display='';$('#dTitle').innerHTML=`${esc(p)}${t?' · '+esc(t):''} — ${L_.length} items <span class="sp"></span><button class="btn" type="button" onclick="document.getElementById('drill').style.display='none'">Close</button>`;
+ $('#dTab').innerHTML=`<table>${itemHead}<tbody>${itemRows(L_)}</tbody></table>`;$('#drill').scrollIntoView({behavior:'smooth',block:'start'})}
+const TABS=[['Items','items'],['GRN (purchase)','grn'],['Sales','sale'],['Closing stock','closing'],['Opening stock','opening'],['Checks','flags']];let tab='items';
+$('#tabs').innerHTML=TABS.map(t=>`<span class="tab${t[1]===tab?' on':''}" data-k="${t[1]}">${t[0]} <span class="mu">${(D[t[1]]||[]).length}</span></span>`).join('');
+$('#tabs').onclick=e=>{const t=e.target.closest('.tab');if(!t)return;tab=t.dataset.k;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('on',x===t));det()};
+$('#q').oninput=()=>{clearTimeout(det._t);det._t=setTimeout(det,200)};
+function det(){const q=$('#q').value.trim().toLowerCase(),f=r=>!q||JSON.stringify(r).toLowerCase().includes(q);let h='',rows=(D[tab]||[]).filter(f);const n=rows.length;rows=rows.slice(0,1500);
+ if(tab==='items')h=`<table>${itemHead}<tbody>${itemRows(rows)}</tbody></table>`;
+ else if(tab==='grn'||tab==='sale')h=`<table><thead><tr><th>Date</th><th>${tab==='grn'?'GRN':'Bill'} no</th><th>Item code</th><th>Item name</th><th>Type</th><th>Fitting</th><th>Nos</th><th>Kg</th><th>Rate / No</th><th>₹</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="t">${esc(r.date)}</td><td class="t">${esc(r.doc)}</td><td class="t">${esc(r.code)}</td><td class="t" title="${esc(r.name)}">${esc(r.name.slice(0,60))}</td><td class="t">${esc(r.type)}</td><td class="t">${esc(r.parent)}</td><td>${nf(r.nos)}</td><td>${nf(r.kg,2)}</td><td>${nf(r.rate,2)}</td><td>${nf(r.value)}</td></tr>`).join('')}</tbody></table>`;
+ else if(tab==='closing'||tab==='opening')h=`<table><thead><tr><th>Item code</th><th>Item name</th><th>Type</th><th>Fitting</th><th>Godown</th><th>Batch</th><th>Nos</th><th>Kg</th><th>Rate used</th><th>Rate source</th><th>₹</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="t">${esc(r.code)}</td><td class="t" title="${esc(r.name)}">${esc((r.name||'').slice(0,60))}</td><td class="t">${esc(r.type)}</td><td class="t">${esc(r.parent)}</td><td class="t">${esc(r.godown)}</td><td class="t">${esc(r.batch)}</td><td>${nf(r.nos)}</td><td>${nf(r.kg,2)}</td><td>${nf(r.rate,2)}</td><td class="t ${/previous|no GRN/.test(r.rate_src||'')?'neg':'mu'}">${esc(r.rate_src)}</td><td>${nf(r.value)}</td></tr>`).join('')}</tbody></table>`;
+ else h=`<table><thead><tr><th>Check</th><th>Item code</th><th>Item name</th><th>₹</th></tr></thead><tbody>${rows.map(r=>`<tr><td class="t">${esc(r[0])}</td><td class="t">${esc(r[1])}</td><td class="t">${esc(r[2])}</td><td>${nf(r[3])}</td></tr>`).join('')||'<tr><td class="t mu" colspan=4>No checks raised.</td></tr>'}</tbody></table>`;
+ $('#det').innerHTML=h+(n>1500?`<div class="mu" style="padding:6px">Showing 1,500 of ${nf(n)} rows — search to narrow, or use Excel.</div>`:'')}
+det();
+function bars(el,rows){const mx=Math.max(1,...rows.flatMap(r=>r.v.map(Math.abs)));
+ el.innerHTML=rows.map(r=>`<div class="bar"><span title="${esc(r.n)}">${esc(r.n)}</span><div class="tr">${r.v.map((v,i)=>`<i style="left:0;width:${Math.abs(v)/mx*100}%;top:${r.v.length>1?i*8:0}px;height:${r.v.length>1?8:16}px;background:${r.c[i]}"></i>`).join('')}</div><span class="${r.v.length===1?cls(r.v[0]):''}">${r.v.map(v=>L(v)).join(' / ')}</span></div>`).join('')}
+const lab=l=>(l.parent==='CS Fittings'?'CS ':l.parent==='SS Fittings'?'SS ':'')+l.type;
+bars($('#chP'),[...D.lines].sort((a,b)=>a.profit-b.profit).map(l=>({n:lab(l),v:[l.profit],c:[l.profit<0?'var(--bad)':'var(--good)']})));
+bars($('#chS'),[...D.lines].sort((a,b)=>b.sale[1]-a.sale[1]).map(l=>({n:lab(l),v:[l.sale[1],l.pur[1]],c:['var(--a1)','var(--warn)']})));
+$('#how').innerHTML=`<p><b>${esc(M.formula)}</b> (values in ₹, before tax).</p><ul>
+<li><b>Purchase</b> = GRN of trading fittings into godown GOLIA in ${esc(M.label)} (ERP VIEW_GRN_PBI · material value = Nos × rate) — same as the ERP "Fitting GRN" report.</li>
+<li><b>Sales</b> = sale bills from godown GOLIA (item ledger, SALE · material amount) — same as the "Fitting Sale" report.</li>
+<li><b>Closing stock</b> = stock on the last day: Nos × GRN rate of the batch; no GRN rate → the item's previous GRN rate. Source: ${esc(M.closing_source)}.</li>
+<li><b>Opening stock</b> = ${esc(M.opening_source)}.</li>
+<li><b>CS Fittings</b> = item codes HC…, <b>SS Fittings</b> = HS… / HU…. Item type comes from the ERP item class (Elbow, Tee, Flange …).</li>
+<li><b>Bolt, nut, washer, gasket</b> are usually issued with flanges, not billed on their own — when bought but not sold or in stock they show as a loss here.</li></ul>`;
+const qs=new URLSearchParams(location.search);
+function api(u,o){o=o||{};o.headers=Object.assign({'X-Veronica':'1'},o.headers||{});o.credentials='same-origin';return fetch(u,o).then(r=>r.json().catch(()=>({ok:false,error:'HTTP '+r.status})))}
+function snaps(){api('/api/fitting-stock/list').then(j=>{if(j&&j.months)$('#snaps').textContent='Saved stock months: '+(j.months.map(m=>m.month+' ('+m.source+')').join(' · ')||'none')}).catch(()=>{})}
+snaps();
+$('#bUp').onclick=()=>{const f=$('#fUp').files[0];if(!f){toast('Choose the stock Excel first');return}$('#upMsg').textContent='Uploading…';
+ f.arrayBuffer().then(b=>api('/api/fitting-stock/upload',{method:'POST',headers:{'Content-Type':'application/octet-stream'},body:b})).then(j=>{
+  if(j.ok){$('#upMsg').textContent=`Saved ${j.month}: ${nf(j.rows)} stock lines. Reloading…`;setTimeout(()=>{const u=new URL(location.href);u.searchParams.set('month',j.month);u.searchParams.delete('go');location.href=u},1200)}
+  else $('#upMsg').textContent='Not saved: '+(j.error||'error')}).catch(e=>$('#upMsg').textContent='Not saved: '+e)};
+</script></body></html>

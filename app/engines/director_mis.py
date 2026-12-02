@@ -86,7 +86,7 @@ def _run_one(spec, d1: str, d2: str, allowed: list[str], user: dict | None, divi
     sk = store.get_skill(skill_name)
     if not sk:
         return {**base, "error": "report not taught on this server"}
-    if user is not None and not store.skill_allowed(sk, user):
+    if user is not None and not __import__(__package__.rsplit('.', 1)[0] + '.dash_access', fromlist=['skill_ok']).skill_ok(sk, user):
         return {**base, "error": "not in this user's access", "hidden": True}
     eng = load().get(eng_name)
     if not eng:

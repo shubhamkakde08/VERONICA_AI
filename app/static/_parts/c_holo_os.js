@@ -11,7 +11,7 @@
 const HoloOS = (() => {
   const ws = $("#hws"), box = $("#hPanels"), links = $("#hLinks"), gauges = $("#hGauges");
   if (!ws) return { ask(){}, step(){}, figure(){}, reply(){}, scan(){}, boot(){}, idle(){}, closeAll(){}, spawn(){}, cycle(){} };
-  const on = () => document.body.classList.contains("theme-holo") && !REDUCE;
+  const on = () => document.body.classList.contains("theme-holo");   // on in Remote Desktop too (lines + screens)
   const NS = "http://www.w3.org/2000/svg";
   const pk = document.createElementNS(NS, "svg"); pk.setAttribute("class", "hpk"); ws.appendChild(pk);
   let panels = [], seq = 0, nQ = 0, lastSec = 0, steps = new Map(), figs = [], run = 0, lastOpened = null, chain = 0;

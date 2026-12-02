@@ -162,6 +162,29 @@ tfoot td{font-weight:750;background:var(--s3);position:sticky;bottom:0;z-index:1
 .pill.md{background:rgba(var(--hm),.16);color:var(--acc)}
 .note{font-size:12px;color:var(--mu);margin:10px 2px 0}
 
+
+/* period tabs + arrange */
+.per{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:0 0 10px}
+.per .lb{font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.per small{color:var(--mu);font-size:12px}
+.nav .arb{margin-left:auto;color:var(--acc)}
+.nav .arb.on{border-color:var(--acc)}
+.arrbar{display:none;align-items:center;gap:10px;flex-wrap:wrap;background:rgba(var(--hm),.10);border:1px dashed var(--acc);border-radius:10px;padding:8px 12px;margin:0 0 12px;font-size:12.5px}
+body.arr .arrbar{display:flex}
+.arrbar b{color:var(--acc)}
+.arrbar .hl{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.lt{display:none;gap:4px;align-items:center;margin:-4px 0 10px;padding-bottom:8px;border-bottom:1px dashed var(--line)}
+body.arr .g>.c .lt{display:flex}
+.lt .gr{cursor:grab;color:var(--mu);font-size:15px;padding:0 4px;user-select:none}
+.lt .nm{font-size:11.5px;color:var(--mu);margin-right:auto;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lt button{border:1px solid var(--line);background:var(--s2);border-radius:7px;padding:2px 8px;font-size:11.5px;font-weight:600;cursor:pointer;color:var(--mu)}
+.lt button:hover{color:var(--acc);border-color:var(--acc)}
+body.arr .g>.c{outline:1px dashed var(--line);outline-offset:2px}
+body.arr .g>.c.off{opacity:.42}
+.g>.c.dg{opacity:.35}
+.g>.c.ov{outline:2px solid var(--acc)!important}
+body.arr .nav button[data-v]{cursor:grab}
+.nav button.ov{border-color:var(--acc2)}
 @media(max-width:1050px){.w8,.w6,.w4{grid-column:span 12}}
 @media(max-width:640px){
  .top-in{padding:10px 16px}.app{padding:12px 16px 40px}
@@ -183,6 +206,7 @@ tfoot td{font-weight:750;background:var(--s3);position:sticky;bottom:0;z-index:1
   </div>
   <button class="btn" id="th" title="Switch dark / light theme"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="lbl">Theme</span></button>
   <button class="btn" id="ex" hidden title="Download filtered report as Excel"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="lbl">Excel</span></button>
+  <button class="btn" id="hx" hidden title="Download this dashboard as one HTML file: opens offline with working filters and charts"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="lbl">HTML</span></button>
   <label class="btn pri" title="Upload Excel / CSV"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21V9m0 0-4 4m4-4 4 4M5 3h14"/></svg><span class="lbl">Upload</span><input id="f" type="file" accept=".xlsx,.xls,.csv" hidden></label>
  </div>
 </div></header>
@@ -203,7 +227,7 @@ tfoot td{font-weight:750;background:var(--s3);position:sticky;bottom:0;z-index:1
 </section>
 
 <main class="app" id="app" hidden>
- <section class="filters"><div class="fl" id="fl"></div><div class="chips" id="chips"></div></section>
+ <section class="filters"><div class="per"><span class="lb">Period</span><div class="seg" id="per"><button data-m="0">All</button><button data-m="1">Last month</button><button data-m="3">Last 3 months</button><button data-m="6">Last 6 months</button><button data-m="12">Last 12 months</button></div><small id="per-r"></small></div><div class="fl" id="fl"></div><div class="chips" id="chips"></div></section>
 
  <nav class="nav" id="nav">
   <button data-v="overview">Overview</button>
@@ -213,7 +237,9 @@ tfoot td{font-weight:750;background:var(--s3);position:sticky;bottom:0;z-index:1
   <button data-v="rate">Rate variance<span class="cnt" id="rv-cnt">0</span></button>
   <button data-v="matrix">Matrix</button>
   <button data-v="data">Data<span class="cnt" id="dt-cnt">0</span></button>
+  <button class="arb" id="arb" title="Rearrange: drag cards and tabs, change card size, hide cards. Saved in this browser.">⇅ Arrange</button>
  </nav>
+ <div class="arrbar" id="arrbar"><b>Arrange mode</b><span>Drag a card by ⠿ (or use ◀ ▶), change its size, hide it. Drag tabs to reorder them.</span><span class="hl" id="arr-hid"></span><button class="btn sm" id="arr-rs" style="margin-left:auto">Reset layout</button><button class="btn sm pri" id="arr-dn">Done</button></div>
 
  <section class="view" id="v-overview">
   <div class="vh" data-x="summary"><h2>Overview</h2><small class="mut">KPIs and insights for current filter</small></div>
@@ -367,11 +393,12 @@ document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[
 
 function start(rows,name){
  S.all=rows;S.file=name;S.sort={};S.page={};S.pl=null;S.NM={};rows.forEach(r=>S.NM[r.ITEM_CODE]=r.ITEM_NAME);DIMS.forEach(([k])=>S.sel[k]=new Set());
- $('#empty').hidden=true;$('#app').hidden=false;$('#ex').hidden=false;
+ $('#empty').hidden=true;$('#app').hidden=false;$('#ex').hidden=false;$('#hx').hidden=location.protocol==='file:';
  let mn=Infinity,mx=-Infinity;rows.forEach(r=>{if(r.D){const t=+r.D;if(t<mn)mn=t;if(t>mx)mx=t}});
  $('#sub').textContent=name+' · '+rows.length.toLocaleString('en-IN')+' lines'+(isFinite(mn)?' · '+fmtD(mn)+' – '+fmtD(mx):'');
  ['#it-q','#rv-q','#dt-q'].forEach(s=>$(s).value='');
  buildSlicers();buildMatrixSel();render();
+ applyInit();
 }
 
 /* ---------- slicers (cascading) ---------- */
@@ -440,12 +467,13 @@ function render(){
  labels();chips();compute();
  $('#rv-cnt').textContent=S.M.RV.length.toLocaleString('en-IN');
  $('#dt-cnt').textContent=S.M.N.toLocaleString('en-IN');
+ perState();
  drawView();
 }
-$('#nav').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.view=b.dataset.v;drawView();window.scrollTo({top:Math.min(window.scrollY,$('#app').offsetTop),behavior:'smooth'})};
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.view=b.dataset.v;drawView();window.scrollTo({top:Math.min(window.scrollY,$('#app').offsetTop),behavior:'smooth'})};
 function drawView(){
  $$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));
- $$('.view').forEach(v=>v.hidden=v.id!=='v-'+S.view);
+ $$('.view').forEach(v=>v.hidden=v.id!=='v-'+S.view);if(window.applyHide)try{applyHide()}catch(e){}
  setChartDefaults();
  ({overview:vOverview,plants:vPlants,breakdown:vBreak,items:vItems,rate:vRate,matrix:vMatrix,data:vData})[S.view]();
 }
@@ -766,6 +794,25 @@ function injectX(){
 }
 document.addEventListener('click',e=>{const b=e.target.closest('.xb');if(b&&!b.disabled)exportOne(b.dataset.xk,b)});
 $('#ex').onclick=()=>exportOne('all',$('#ex'));
+/* ---------- download this dashboard as one offline HTML file (filters, view, unit and theme as on screen) ---------- */
+function applyInit(){const I=window.__INIT;if(!I||S._init)return;S._init=1;try{
+  DIMS.forEach(([k])=>{(I.sel&&I.sel[k]||[]).forEach(v=>S.sel[k].add(v))});
+  if(I.unit){S.unit=I.unit;$$('#unit button').forEach(x=>x.classList.toggle('on',+x.dataset.u===S.unit))}
+  if(I.view)S.view=I.view;if(I.dim)S.dim=I.dim;if(I.mr)S.mr=I.mr;if(I.mc)S.mc=I.mc;
+  if(I.theme)document.documentElement.setAttribute('data-theme',I.theme);
+  let has=0;try{has=!!localStorage.getItem(LKEY)}catch(e){}if(I.lay&&!has){LAY=I.lay;applyLay()}
+  buildSlicers();buildMatrixSel();render();}catch(e){console.warn(e)}}
+$('#hx').onclick=async()=>{const b=$('#hx'),lb=b.querySelector('.lbl'),old=lb.textContent;b.disabled=true;lb.textContent='Preparing…';
+  try{const r=await fetch(location.href,{cache:'no-store',credentials:'same-origin'});if(!r.ok)throw new Error('page '+r.status);let h=await r.text();
+    h=h.replace(/<!--vlive-->[\s\S]*?<!--\/vlive-->/,'');
+    const doc=new DOMParser().parseFromString(h,'text/html');
+    for(const sc of [...doc.querySelectorAll('script[src]')]){try{const u=new URL(sc.getAttribute('src'),location.href);const t=await (await fetch(u)).text();const n=doc.createElement('script');n.textContent=t.replace(/<\/script/gi,'<\\/script');sc.replaceWith(n)}catch(e){}}
+    doc.querySelectorAll('link[rel=stylesheet][href^="/"]').forEach(l=>l.remove());
+    const I={sel:Object.fromEntries(DIMS.map(([k])=>[k,[...S.sel[k]]])),unit:S.unit,view:S.view,dim:S.dim,mr:S.mr,mc:S.mc,theme:document.documentElement.getAttribute('data-theme'),lay:LAY};
+    const sc=doc.createElement('script');sc.textContent='window.__INIT='+JSON.stringify(I).replace(/</g,'\\u003c')+';';doc.head.insertBefore(sc,doc.head.firstChild);
+    const out='<!DOCTYPE html>\n'+doc.documentElement.outerHTML;const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));
+    a.download='Costing_Intelligence_'+(S.file||'report').replace(/[^A-Za-z0-9]+/g,'_').slice(0,40)+'_'+new Date().toISOString().slice(0,10)+'.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+  }catch(e){console.error(e);alert('HTML download failed: '+e.message)}finally{b.disabled=false;lb.textContent=old}};
 
 const flt=()=>DIMS.filter(([k])=>S.sel[k].size).map(([k,l])=>l+': '+[...S.sel[k]].map(v=>dv(k,v)).join(', ')).join(' | ')||'None';
 const txt=h=>{const d=document.createElement('div');d.innerHTML=h;return d.textContent};
@@ -858,6 +905,71 @@ async function exportOne(key,btn){
  finally{if(btn){btn.disabled=false;btn.innerHTML=old}}
 }
 injectX();
+/* ---------- period tabs: last N months, counted back from the latest month in the file ---------- */
+function perKeys(n){const ks=[...new Set(S.all.map(r=>r.MK))].filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();if(!ks.length)return [];
+ const [y,m]=ks[ks.length-1].split('-').map(Number),lo=new Date(y,m-1-(n-1),1),lk=lo.getFullYear()+'-'+String(lo.getMonth()+1).padStart(2,'0');return ks.filter(k=>k>=lk)}
+function perState(){const s=S.sel.MK;let on=null;
+ [S.per,0,1,3,6,12].forEach(n=>{if(on!=null)return;if(n==null)return;if(n===0){if(!s.size)on=0;return}const ks=perKeys(n);if(ks.length&&ks.length===s.size&&ks.every(k=>s.has(k)))on=n});
+ $$('#per button').forEach(b=>b.classList.toggle('on',+b.dataset.m===on));
+ const ks=[...s].filter(k=>/^\d{4}-\d{2}$/.test(k)).sort();
+ $('#per-r').textContent=!s.size?'All months in file':ks.length?ml(ks[0])+(ks.length>1?' – '+ml(ks[ks.length-1]):'')+' · '+s.size+' month'+(s.size>1?'s':''):s.size+' selected';}
+$('#per').onclick=e=>{const b=e.target.closest('button');if(!b||!S.all.length)return;const n=+b.dataset.m;S.per=n;S.sel.MK.clear();if(n)perKeys(n).forEach(k=>S.sel.MK.add(k));render()};
+
+/* ---------- arrange: reorder / resize / hide cards and reorder tabs (saved per browser) ---------- */
+const LKEY='cid-layout',WS=['w4','w6','w8','w12'],WN={w4:'⅓',w6:'½',w8:'⅔',w12:'Full'};
+let LAY={};try{LAY=JSON.parse(localStorage.getItem(LKEY)||'{}')||{}}catch(e){LAY={}}
+function saveLay(){try{localStorage.setItem(LKEY,JSON.stringify(LAY))}catch(e){}}
+function cid(c){const cv=c.querySelector('canvas');return c.dataset.cid||(c.dataset.cid=cv?cv.id:'x'+[...c.parentNode.children].indexOf(c))}
+function grids(){return $$('.view').flatMap(v=>[...v.querySelectorAll('.g')].map((g,i)=>(g.dataset.gk=g.dataset.gk||v.id+':'+i,g)))}
+function cw(c){return WS.find(w=>c.classList.contains(w))||'w12'}
+function initArrange(){
+ grids().forEach(g=>[...g.children].forEach(c=>{if(!c.classList.contains('c'))return;cid(c);c.dataset.w0=cw(c);
+  const t=document.createElement('div');t.className='lt';
+  t.innerHTML='<span class="gr" title="Drag to move">⠿ Drag</span><span class="nm"></span><button data-a="l" title="Move earlier">◀</button><button data-a="r" title="Move later">▶</button><button data-a="w" title="Change width"></button><button data-a="h"></button>';
+  c.insertBefore(t,c.firstChild);
+  c.addEventListener('dragstart',e=>{if(!document.body.classList.contains('arr'))return e.preventDefault();S.dg=c;c.classList.add('dg');e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',c.dataset.cid)}catch(_){}});
+  c.addEventListener('dragend',()=>{c.classList.remove('dg');$$('.ov').forEach(x=>x.classList.remove('ov'));if(S.dg){S.dg=null;grabLay(g)}});
+  c.addEventListener('dragover',e=>{const d=S.dg;if(!d||d===c||d.parentNode!==g)return;e.preventDefault();const r=c.getBoundingClientRect();
+   const after=r.width<g.clientWidth*.9?e.clientX>r.left+r.width/2:e.clientY>r.top+r.height/2;g.insertBefore(d,after?c.nextSibling:c)});
+  t.onclick=e=>{const b=e.target.closest('button');if(!b)return;const a=b.dataset.a;
+   if(a==='l'&&c.previousElementSibling)g.insertBefore(c,c.previousElementSibling);
+   if(a==='r'&&c.nextElementSibling)g.insertBefore(c.nextElementSibling,c);
+   if(a==='w'){const w=cw(c);c.classList.remove(w);c.classList.add(WS[(WS.indexOf(w)+1)%WS.length])}
+   if(a==='h')c.classList.toggle('off');grabLay(g);toolLabels()};
+ }));
+ const nav=$('#nav');
+ $$('#nav button[data-v]').forEach(b=>{
+  b.addEventListener('dragstart',e=>{if(!document.body.classList.contains('arr'))return e.preventDefault();S.dt=b;try{e.dataTransfer.setData('text/plain',b.dataset.v)}catch(_){}});
+  b.addEventListener('dragover',e=>{const d=S.dt;if(!d||d===b)return;e.preventDefault();const r=b.getBoundingClientRect();nav.insertBefore(d,e.clientX>r.left+r.width/2?b.nextSibling:b)});
+  b.addEventListener('dragend',()=>{if(!S.dt)return;S.dt=null;LAY.tabs=$$('#nav button[data-v]').map(x=>x.dataset.v);saveLay()});
+ });
+ $('#arb').onclick=()=>setArr(!document.body.classList.contains('arr'));
+ $('#arr-dn').onclick=()=>setArr(false);
+ $('#arr-rs').onclick=()=>{LAY={};saveLay();grids().forEach(g=>{[...g.children].sort((a,b)=>(+a.dataset.o)-(+b.dataset.o)).forEach(c=>g.appendChild(c));
+   [...g.children].forEach(c=>{c.classList.remove(...WS,'off');c.classList.add(c.dataset.w0)})});
+  const nav=$('#nav'),arb=$('#arb');TABS0.forEach(v=>nav.insertBefore(nav.querySelector('[data-v="'+v+'"]'),arb));applyLay()};
+ $('#arr-hid').onclick=e=>{const b=e.target.closest('button[data-cid]');if(!b)return;const c=document.querySelector('.g>.c[data-cid="'+b.dataset.cid+'"]');if(c){c.classList.remove('off');grabLay(c.parentNode);toolLabels()}};
+ grids().forEach(g=>[...g.children].forEach((c,i)=>c.dataset.o=i));
+ applyLay();
+}
+const TABS0=[...document.querySelectorAll('#nav button[data-v]')].map(b=>b.dataset.v);
+function grabLay(g){LAY.g=LAY.g||{};const cs=[...g.children].filter(c=>c.dataset.cid);
+ LAY.g[g.dataset.gk]={o:cs.map(c=>c.dataset.cid),w:Object.fromEntries(cs.map(c=>[c.dataset.cid,cw(c)])),h:cs.filter(c=>c.classList.contains('off')).map(c=>c.dataset.cid)};saveLay();applyHide()}
+function applyLay(){
+ const G=LAY.g||{};grids().forEach(g=>{const L=G[g.dataset.gk];if(!L)return;const by={};[...g.children].forEach(c=>{if(c.dataset.cid)by[c.dataset.cid]=c});
+  (L.o||[]).forEach(id=>{if(by[id])g.appendChild(by[id])});Object.values(by).forEach(c=>{if(!(L.o||[]).includes(c.dataset.cid))g.appendChild(c)});
+  Object.entries(L.w||{}).forEach(([id,w])=>{const c=by[id];if(c&&WS.includes(w)){c.classList.remove(...WS);c.classList.add(w)}});
+  Object.values(by).forEach(c=>c.classList.toggle('off',(L.h||[]).includes(c.dataset.cid)))});
+ if(Array.isArray(LAY.tabs)){const nav=$('#nav'),arb=$('#arb');LAY.tabs.forEach(v=>{const b=nav.querySelector('[data-v="'+v+'"]');if(b)nav.insertBefore(b,arb)})}
+ applyHide();toolLabels();
+}
+function applyHide(){const on=document.body.classList.contains('arr');$$('.g>.c').forEach(c=>{c.hidden=!on&&c.classList.contains('off')});
+ const hid=$$('.view:not([hidden]) .g>.c.off');$('#arr-hid').innerHTML=hid.length?'Hidden: '+hid.map(c=>'<button class="btn sm" data-cid="'+esc(c.dataset.cid)+'" title="Show again">↺ '+esc((c.querySelector('h3')||{}).textContent||c.dataset.cid)+'</button>').join(''):''}
+function toolLabels(){$$('.g>.c .lt').forEach(t=>{const c=t.parentNode;t.querySelector('[data-a=w]').textContent='Width '+WN[cw(c)];t.querySelector('[data-a=h]').textContent=c.classList.contains('off')?'Show':'Hide'})}
+function setArr(on){document.body.classList.toggle('arr',on);$('#arb').classList.toggle('on',on);$('#arb').textContent=on?'✓ Done':'⇅ Arrange';
+ $$('.g>.c').forEach(c=>c.draggable=on);$$('#nav button[data-v]').forEach(b=>b.draggable=on);applyHide();if(S.M&&!on)drawView()}
+initArrange();
+
 
 /* ---------- sample data ---------- */
 $('#smp').onclick=()=>{

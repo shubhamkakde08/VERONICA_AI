@@ -1,0 +1,17 @@
+{
+ "name": "stock_intelligence",
+ "title": "Stock Management Intelligence (item ledger: ABC/XYZ/FSN, consumption, procurement, batches, valuation checks)",
+ "description": "Stock Management Intelligence from VIEW_ITEM_LEDGER_PBI (every stock movement line). Use for: '/stock_intelligence', 'stock intelligence', 'item ledger', 'ABC analysis', 'XYZ', 'FSN', 'non-moving', 'slow moving', 'consumption forecast', 'purchase price variation', 'rate variance', 'inspection compliance', 'indent coverage', 'batch trace', 'valuation reconciliation', 'stock anomalies', 'material flow'.",
+ "rules": "SOURCE\n1. Data: VIEW_ITEM_LEDGER_PBI - one row per stock movement line. TNATURE: GRNI goods receipt, ISSI store issue, ISSW issue to WIP, PROD production receipt, REJP rejection, RETI return to store, M2M godown move, ISTI inter-unit transfer, ADJI adjustment, SALE sales, SRET sales return.\n2. ALWAYS use run_report_engine(skill_name='stock_intelligence', from_date, to_date). Never write SQL for this report.\n3. Period = VRDATE. Default = this month so far. The engine also reads the same-length previous period for comparisons.\n4. Values: store issues = VALISSUED (ISSI), receipts = VALRECD (GRNI), shown in Rs Lakh. Quantities in MT use KG lines only.\n5. The view has no opening / closing stock, no supplier and no expiry dates: never state turnover, ageing, dead stock, supplier figures or expiry - say they need the stock report.\n6. Division-locked users see only their division (U1 or U2).\nOUTPUT\nKPI cards (store consumption, goods received, lines, items, batches), movement mix, top departments, and the Stock Intelligence dashboard (priority engine, ABC/XYZ/FSN, forecast, procurement, inventory health, batch trace, valuation and anomaly checks, animated briefing, offline assistant, Excel / HTML / PDF).",
+ "output_format": "Call run_report_engine ONCE. It delivers KPI cards, the movement mix and department tables and the live dashboard by itself. Reply with a 2-3 line summary: store consumption, goods received and the biggest department.",
+ "default_formats": [
+  "table",
+  "chart"
+ ],
+ "sql_template": "{\n \"engine\": \"stock_intel\",\n \"source\": \"VIEW_ITEM_LEDGER_PBI\",\n \"formats\": [\n  \"table\",\n  \"chart\",\n  \"html\",\n  \"excel\",\n  \"dashboard\"\n ],\n \"template\": \"app/templates/dashboards/stock_intel_v1.html\"\n}",
+ "example_output": "Store consumption 1,033.25 Rs Lakh | Goods received 8,714.24 Rs Lakh | 61,399 lines | 2,987 items moved | 7,452 batches. Movement mix, top departments and the Stock Intelligence dashboard.",
+ "allowed_roles": [
+  "admin",
+  "manager"
+ ]
+}

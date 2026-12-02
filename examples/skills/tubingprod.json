@@ -1,0 +1,11 @@
+{
+ "name": "tubingprod",
+ "title": "Seamless & BA Production + Scrap (Power BI Seamless(Pipe_Tube_BA) Production Details)",
+ "description": "Seamless pipe / tube and BA plant production and scrap from VIEW_TUBING_PBI, same numbers as the Power BI report Seamless(Pipe_Tube_BA)_Production_Details (Summary, BA, SMLS pages): production MT, production + scrap MT, scrap MT, scrap %, job cards, job card-wise matrix Plant > Item group > Process x FINAL / INTER, monthly trend, final grade, machines, operators, data quality. Use for: '/tubingprod', 'tubing production', 'seamless production', 'BA production', 'SMLS production', 'scrap % BA', 'pilgering scrap'.",
+ "rules": "SOURCE: VIEW_TUBING_PBI. Production = SUM(QTYRECD)/1000, Prod + scrap = SUM(QTYPROD)/1000, Scrap = SUM(ACTUAL_RM_SCRAP)/1000, Job cards = COUNT(DISTINCT WO_VRNO), Scrap % = scrap / prod+scrap * 100.\nITEM_GRP: FG Seamless and Seamless U-Tube = FG Seamless. PROCESS: BA + FG Seamless + machine 'Bright Against Solution' = 'Bright Annealling Against Solution'.\nPlant groups: BA = BA, SMLST; SMLS = SMLP2, SMLSP; all = every plant (also PIERC, PIER2).\nALWAYS use run_report_engine(skill_name='tubingprod', from_date, to_date). Default period = financial year start to today. Never write SQL for this report.\nProduction sums every process stage (process throughput, not finished output).",
+ "output_format": "Call run_report_engine ONCE, then reply in this shape: Tubing Production | <plants> | <from> -> <to>; Production MT, Prod+Scrap MT, Scrap MT (scrap %), Job cards; then 3-5 short insights (top scrap processes and share, scrap % vs last month / FY average, process x job card type above 5%, volume change, data-quality rows). Mention that the full matrix is in the Excel / dashboard.",
+ "default_formats": ["table", "excel"],
+ "sql_template": "{\n \"engine\": \"tubing_prod\",\n \"source\": \"VIEW_TUBING_PBI\",\n \"formats\": [\"table\", \"excel\", \"dashboard\"],\n \"template\": \"app/templates/dashboards/tubing_prod_v1.html\"\n}",
+ "example_output": "Tubing Production | BA + SMLST | 01-Apr-26 -> 30-Nov-26: Production 15,422.09 MT, Prod+Scrap 15,584.98 MT, Scrap 161.47 MT (1.04 %).",
+ "allowed_roles": ["admin", "manager"]
+}

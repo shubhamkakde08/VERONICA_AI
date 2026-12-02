@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>VENUS LENS</title>
+<link rel="icon" href="/icon-192.png">
+<script>(function(){var t=null;try{t=localStorage.getItem('lens-theme')}catch(e){}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')})();</script>
+<style>
+:root{--font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--r:14px;--r2:10px}
+:root[data-theme=dark]{--bg:#07080b;--bg2:#0e1016;--panel:#14161d;--panel2:#1b1e27;--hover:#222634;--line:rgba(255,255,255,.07);--line2:rgba(255,255,255,.14);--tx:#eef0f5;--mu:#8b92a5;--accent:#4f8cff;--accent-tx:#fff;--ok:#10d4a1;--warn:#f5b93b;--bad:#ff6b8b;--sel:rgba(79,140,255,.16);--sh:0 20px 50px -30px #000;color-scheme:dark}
+:root[data-theme=light]{--bg:#eef0f4;--bg2:#f6f7f9;--panel:#ffffff;--panel2:#f3f5f8;--hover:#e9edf4;--line:rgba(20,24,40,.08);--line2:rgba(20,24,40,.16);--tx:#141720;--mu:#5c6272;--accent:#2563eb;--accent-tx:#fff;--ok:#059669;--warn:#b45309;--bad:#e11d48;--sel:rgba(37,99,235,.10);--sh:0 14px 34px -24px rgba(20,24,40,.35);color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0;height:100%}
+body{font-family:var(--font);font-size:14px;background:var(--bg);color:var(--tx);-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+a{color:var(--accent);text-decoration:none}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.app{display:grid;grid-template-columns:232px 1fr;grid-template-rows:58px 1fr;height:100vh}
+.top{grid-column:1/3;display:flex;align-items:center;gap:14px;padding:0 18px;border-bottom:1px solid var(--line);background:var(--bg2)}
+.brand{display:flex;align-items:center;gap:10px;font-weight:800;letter-spacing:.18em;font-size:15px;white-space:nowrap;cursor:pointer}
+.brand i{width:26px;height:26px;border-radius:8px;background:linear-gradient(135deg,var(--accent),#8b5cf6);display:inline-grid;place-items:center;font-style:normal;color:#fff;font-size:13px;letter-spacing:0}
+.find{flex:1;max-width:560px;position:relative}
+.find input{width:100%;height:38px;border-radius:10px;border:1px solid var(--line2);background:var(--panel);padding:0 12px 0 36px}
+.find svg{position:absolute;left:11px;top:11px;opacity:.6}
+.tb{margin-left:auto;display:flex;gap:8px;align-items:center}
+.btn{height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);padding:0 12px;cursor:pointer;display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:600;white-space:nowrap}
+.btn:hover{background:var(--hover)}.btn:disabled{opacity:.45;cursor:default}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-tx)}
+.btn.sm{height:28px;padding:0 9px;font-size:12px}
+.side{border-right:1px solid var(--line);background:var(--bg2);overflow:auto;padding:12px 10px}
+.side a{display:flex;align-items:center;gap:10px;padding:9px 10px;border-radius:9px;color:var(--tx);font-weight:600;font-size:13.5px}
+.side a:hover{background:var(--hover)}.side a.on{background:var(--sel);color:var(--accent)}
+.side a span.n{margin-left:auto;font-size:11px;color:var(--mu);font-weight:600}
+.side h6{margin:16px 10px 6px;font-size:10.5px;letter-spacing:.12em;text-transform:uppercase;color:var(--mu)}
+.side .meta{font-size:11.5px;color:var(--mu);padding:10px;line-height:1.5}
+main{overflow:auto;padding:22px 26px 60px;min-width:0}
+h1{margin:0;font-size:22px;letter-spacing:-.01em}
+.sub{color:var(--mu);font-size:13px;margin-top:4px}
+.crumb{font-size:12px;color:var(--mu);margin-bottom:6px}.crumb a{color:var(--mu)}.crumb a:hover{color:var(--accent)}
+.grid{display:grid;gap:14px}
+.tiles{grid-template-columns:repeat(auto-fill,minmax(260px,1fr));margin-top:18px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:16px;box-shadow:var(--sh);cursor:pointer;transition:border-color .15s,transform .15s}
+.tile:hover{border-color:var(--accent);transform:translateY(-1px)}
+.tile h3{margin:0 0 4px;font-size:15px;display:flex;align-items:center;gap:8px}
+.tile p{margin:0;color:var(--mu);font-size:12.5px;line-height:1.5}
+.tile .vl{margin-top:10px;display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line2);background:var(--panel2);border-radius:999px;padding:3px 10px;font-size:12px;white-space:nowrap}
+.chip b{font-weight:600}.chip button{border:0;background:none;cursor:pointer;padding:0 0 0 2px;opacity:.7}
+.kpis{grid-template-columns:repeat(auto-fill,minmax(190px,1fr));margin:18px 0}
+.k{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;cursor:pointer;box-shadow:var(--sh)}
+.k:hover{border-color:var(--accent)}
+.k small{font-size:10.5px;letter-spacing:.1em;text-transform:uppercase;color:var(--mu);font-weight:700}
+.k b{display:block;font-size:24px;font-weight:800;margin-top:6px;font-variant-numeric:tabular-nums}
+.k b em{font-style:normal;font-size:12px;color:var(--mu);margin-left:4px;font-weight:600}
+.k .s{font-size:11.5px;color:var(--mu);margin-top:4px}
+.charts{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--r);padding:14px 16px;box-shadow:var(--sh);min-width:0}
+.card h4{margin:0 0 4px;font-size:14px}.card .ch{height:280px}
+.seg{display:inline-flex;border:1px solid var(--line2);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--mu)}
+.seg button.on{background:var(--accent);color:var(--accent-tx)}
+.row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+input[type=date],input.in,select.in{height:32px;border-radius:8px;border:1px solid var(--line2);background:var(--panel);padding:0 8px}
+.bar{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:14px 0 10px}
+.bar .q{position:relative}.bar .q input{width:260px;height:34px;border-radius:9px;border:1px solid var(--line2);background:var(--panel);padding:0 10px}
+.note{border-radius:10px;padding:9px 12px;font-size:13px;margin-top:12px;border:1px solid var(--line2);background:var(--panel2)}
+.note.warn{border-color:var(--warn);color:var(--warn)}
+.tw{border:1px solid var(--line);border-radius:var(--r);background:var(--panel);overflow:auto;max-height:calc(100vh - 280px);box-shadow:var(--sh)}
+table{border-collapse:separate;border-spacing:0;width:100%;font-size:12.8px}
+th{position:sticky;top:0;z-index:2;background:var(--panel2);text-align:left;font-weight:700;font-size:12px;white-space:nowrap;border-bottom:1px solid var(--line2);padding:0}
+th .h{display:flex;align-items:center;gap:4px;padding:8px 8px 8px 10px}
+th .h span{cursor:pointer;flex:1}th .h span:hover{color:var(--accent)}
+th .fb{border:0;background:none;cursor:pointer;opacity:.45;padding:2px 4px;border-radius:5px}
+th .fb:hover,th .fb.on{opacity:1;color:var(--accent);background:var(--sel)}
+td{padding:7px 10px;border-bottom:1px solid var(--line);white-space:nowrap;max-width:340px;overflow:hidden;text-overflow:ellipsis}
+tr:hover td{background:var(--hover)}
+td.n{text-align:right;font-variant-numeric:tabular-nums}
+td .lk,.rc .lk{border:0;background:none;color:var(--accent);cursor:pointer;padding:0;text-decoration:underline dotted;text-underline-offset:3px;max-width:100%;overflow:hidden;text-overflow:ellipsis}
+.rc .lk{text-align:right;white-space:normal}
+.pager{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12.5px;color:var(--mu);flex-wrap:wrap}
+.pop{position:fixed;z-index:50;background:var(--panel);border:1px solid var(--line2);border-radius:12px;box-shadow:0 24px 60px -20px rgba(0,0,0,.6);padding:12px;width:300px;max-height:70vh;overflow:auto}
+.pop h5{margin:0 0 8px;font-size:13px}
+.pop .vals{max-height:260px;overflow:auto;border:1px solid var(--line);border-radius:8px;margin:8px 0}
+.pop .vals label{display:flex;gap:8px;align-items:center;padding:5px 8px;font-size:12.5px;cursor:pointer;border-bottom:1px solid var(--line)}
+.pop .vals label span{flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.pop .vals label em{font-style:normal;color:var(--mu);font-size:11px}
+.pop .menu button{display:block;width:100%;text-align:left;border:0;background:none;padding:8px 10px;border-radius:8px;cursor:pointer}
+.pop .menu button:hover{background:var(--hover)}
+.spin{display:inline-block;width:16px;height:16px;border:2px solid var(--line2);border-top-color:var(--accent);border-radius:50%;animation:sp 0.8s linear infinite;vertical-align:-3px}
+@keyframes sp{to{transform:rotate(360deg)}}
+.load{padding:40px;text-align:center;color:var(--mu)}
+.err{border:1px solid var(--bad);color:var(--bad);border-radius:10px;padding:12px 14px;margin-top:14px;background:var(--panel)}
+.empty{padding:40px;text-align:center;color:var(--mu)}
+.toast{position:fixed;bottom:20px;left:50%;transform:translateX(-50%);background:var(--panel2);border:1px solid var(--line2);padding:10px 16px;border-radius:10px;box-shadow:var(--sh);z-index:60;font-size:13px;display:none;max-width:90vw}
+.hits{margin-top:16px}.hit{display:flex;align-items:center;gap:12px;padding:12px 14px;border-bottom:1px solid var(--line);cursor:pointer}
+.hit:hover{background:var(--hover)}.hit b{font-weight:700}.hit .c{margin-left:auto;font-variant-numeric:tabular-nums;font-weight:700}
+.cards{display:none}
+.rc{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 12px;margin-bottom:8px}
+.rc .kv{display:flex;justify-content:space-between;gap:10px;font-size:12.5px;padding:2px 0}.rc .kv span{color:var(--mu)}.rc .kv b{font-weight:600;text-align:right;overflow:hidden;text-overflow:ellipsis}
+.rc details summary{font-size:12px;color:var(--accent);cursor:pointer;margin-top:4px}
+.mob-nav{display:none}
+@media(max-width:860px){
+ .app{grid-template-columns:1fr;grid-template-rows:auto auto 1fr}
+ .top{grid-column:1;flex-wrap:wrap;padding:10px 12px;gap:8px}.find{order:3;flex-basis:100%;max-width:none}
+ .side{display:none}
+ .mob-nav{display:flex;gap:6px;overflow-x:auto;padding:8px 12px;border-bottom:1px solid var(--line);background:var(--bg2)}
+ .mob-nav a{flex:none;padding:6px 11px;border-radius:999px;border:1px solid var(--line2);color:var(--tx);font-size:12.5px;font-weight:600}
+ .mob-nav a.on{background:var(--accent);color:var(--accent-tx);border-color:var(--accent)}
+ main{padding:14px 14px 60px}
+ .tw{display:none}.cards{display:block}
+ .bar .q input{width:100%}.bar .q{flex:1 1 100%}
+ .charts{grid-template-columns:1fr}
+ .btn .t{display:none}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="app">
+ <div class="top">
+  <div class="brand" onclick="go('')"><i>L</i>VENUS LENS</div>
+  <form class="find" id="findf" autocomplete="off"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg><input id="findq" placeholder="Find a document no., customer / supplier name or item code everywhere…" aria-label="Find everywhere"></form>
+  <div class="tb">
+   <button class="btn" id="theme" title="Dark / light"><svg width="14" height="14" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9" fill="none" stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg><span class="t">Theme</span></button>
+   <a class="btn" href="/" title="Back to VERONICA">←<span class="t">VERONICA</span></a>
+  </div>
+ </div>
+ <nav class="mob-nav" id="mnav"></nav>
+ <aside class="side" id="side"></aside>
+ <main id="main"><div class="load"><span class="spin"></span> Opening LENS…</div></main>
+</div>
+<div class="toast" id="toast"></div>
+<script src="/vendor/echarts.min.js"></script>
+<script>
+'use strict';
+const $=s=>document.querySelector(s);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const fmt=(v,d=0)=>(+v||0).toLocaleString('en-IN',{maximumFractionDigits:d,minimumFractionDigits:d});
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'];
+const css=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+let CAT=null,CH=[],POP=null;
+function toast(t,ms=3500){const e=$('#toast');e.textContent=t;e.style.display='block';clearTimeout(e._t);e._t=setTimeout(()=>e.style.display='none',ms)}
+async function api(url){const r=await fetch(url,{credentials:'same-origin'});
+ if(r.status===401){location.href='/?next=/lens';throw new Error('Please sign in')}
+ let j=null;try{j=await r.json()}catch(e){}
+ if(!r.ok)throw new Error((j&&j.detail)||('Error '+r.status));return j}
+function go(h){location.hash='#/'+h}
+function iso(d){return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')}
+function dshow(v){if(v==null||v==='')return '';const s=String(v);const m=s.match(/^(\d{4})-(\d{2})-(\d{2})(?:[T ](\d{2}):(\d{2}))?/);if(m){return m[3]+'-'+m[2]+'-'+m[1]+(m[4]&&(m[4]!=='00'||m[5]!=='00')?' '+m[4]+':'+m[5]:'')}return s}
+function closePop(){if(POP){POP.remove();POP=null}}
+document.addEventListener('mousedown',e=>{if(POP&&!POP.contains(e.target)&&!e.target.closest('[data-pop]'))closePop()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePop()});
+function popAt(el,html,w){closePop();const p=document.createElement('div');p.className='pop';if(w)p.style.width=w+'px';p.innerHTML=html;document.body.appendChild(p);
+ const r=el.getBoundingClientRect(),pw=p.offsetWidth;let x=Math.min(innerWidth-pw-10,Math.max(10,r.left));let y=r.bottom+6;if(y+p.offsetHeight>innerHeight-10)y=Math.max(10,r.top-p.offsetHeight-6);p.style.left=x+'px';p.style.top=y+'px';POP=p;return p}
+$('#theme').onclick=()=>{const t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('lens-theme',t)}catch(e){}route()};
+$('#findf').onsubmit=e=>{e.preventDefault();const v=$('#findq').value.trim();if(v.length>=2)go('find/any/'+encodeURIComponent(v))};
+
+/* ---------- periods ---------- */
+function fyStart(d){return new Date(d.getMonth()>=3?d.getFullYear():d.getFullYear()-1,3,1)}
+function periods(){const t=new Date(),m1=new Date(t.getFullYear(),t.getMonth(),1),lm1=new Date(t.getFullYear(),t.getMonth()-1,1),lm2=new Date(t.getFullYear(),t.getMonth(),0),y1=new Date(t.getFullYear(),t.getMonth()-11,1);
+ return {tm:['This month',iso(m1),iso(t)],lm:['Last month',iso(lm1),iso(lm2)],fy:['FY to date',iso(fyStart(t)),iso(t)],l12:['Last 12 months',iso(y1),iso(t)]}}
+
+/* ---------- chrome ---------- */
+function nav(active){const ms=CAT.modules;
+ $('#side').innerHTML=`<a href="#/" class="${active===''?'on':''}">🏠 Home</a><h6>Modules</h6>`+ms.map(m=>`<a href="#/m/${m.key}" class="${active===m.key?'on':''}">${m.icon} ${esc(m.title)}<span class="n">${m.views.length}</span></a>`).join('')+
+  `<div class="meta">Signed in as <b>${esc(CAT.user)}</b>${CAT.division?'<br>Division '+esc(CAT.division)+' only':''}<br>ERP data synced ${esc(dshow(CAT.synced))}<br>View only · nothing can be changed here.</div>`;
+ $('#mnav').innerHTML=`<a href="#/" class="${active===''?'on':''}">Home</a>`+ms.map(m=>`<a href="#/m/${m.key}" class="${active===m.key?'on':''}">${esc(m.title)}</a>`).join('')}
+function viewInfo(v){for(const m of CAT.modules)for(const x of m.views)if(x.view.toLowerCase()===v.toLowerCase())return [m,x];return [null,null]}
+function err(e){$('#main').insertAdjacentHTML('beforeend',`<div class="err">⚠ ${esc(e.message||e)}</div>`)}
+function disposeCharts(){CH.forEach(c=>{try{c.dispose()}catch(e){}});CH=[]}
+
+/* ---------- home ---------- */
+function home(){nav('');const ms=CAT.modules;
+ $('#main').innerHTML=`<h1>Good ${new Date().getHours()<12?'morning':new Date().getHours()<17?'afternoon':'evening'}, ${esc((CAT.user||'').split(' ')[0])}</h1>
+ <div class="sub">Every ERP view you may see, in one place. ${ms.reduce((s,m)=>s+m.views.length,0)} views · data synced ${esc(dshow(CAT.synced))}</div>
+ <div class="grid tiles">${ms.map(m=>`<div class="tile" tabindex="0" onclick="go('m/${m.key}')" onkeydown="if(event.key==='Enter')go('m/${m.key}')"><h3>${m.icon} ${esc(m.title)}</h3><p>${m.views.length} view${m.views.length>1?'s':''} · ${fmt(m.views.reduce((s,v)=>s+(+v.rows||0),0))} rows</p>
+  <div class="vl">${m.views.slice(0,4).map(v=>`<span class="chip">${esc(v.title)}</span>`).join('')}${m.views.length>4?`<span class="chip">+${m.views.length-4}</span>`:''}</div></div>`).join('')}</div>`}
+
+/* ---------- module ---------- */
+let MP={};
+async function moduleP(key,qs){nav(key);const m=CAT.modules.find(x=>x.key===key);if(!m){$('#main').innerHTML='<div class="empty">This module is not in your access.</div>';return}
+ const P=periods();let per=qs.get('p')||'fy',d1=qs.get('d1'),d2=qs.get('d2');if(per!=='cu'){[,d1,d2]=P[per]||P.fy}
+ $('#main').innerHTML=`<div class="crumb"><a href="#/">Home</a> / ${esc(m.title)}</div><h1>${m.icon} ${esc(m.title)}</h1>
+ <div class="bar"><div class="seg" id="perseg">${Object.entries(P).map(([k,v])=>`<button data-p="${k}" class="${per===k?'on':''}">${v[0]}</button>`).join('')}<button data-p="cu" class="${per==='cu'?'on':''}">Custom</button></div>
+ <span class="row" id="cust" style="${per==='cu'?'':'display:none'}"><input type="date" id="cd1" value="${d1}"> to <input type="date" id="cd2" value="${d2}"> <button class="btn sm pri" id="cgo">Go</button></span><span class="sub" id="pl"></span></div>
+ <div id="mk"><div class="load"><span class="spin"></span> Counting…</div></div>
+ <h3 style="margin:26px 0 4px">Views</h3><div class="grid tiles">${m.views.map(v=>`<div class="tile" tabindex="0" onclick="openView('${esc(v.view)}')" onkeydown="if(event.key==='Enter')openView('${esc(v.view)}')"><h3>${esc(v.title)}</h3><p>${v.rows!=null?'≈ '+fmt(v.rows)+' rows · ':''}synced ${esc(dshow(v.as_of))}</p>${v.note?`<p style="margin-top:6px;color:${v.note.startsWith('Warning')?'var(--warn)':'var(--mu)'}">${esc(v.note)}</p>`:''}<p style="margin-top:6px;font-size:11px;opacity:.7">${esc(v.view)}</p></div>`).join('')}</div>`;
+ $('#perseg').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.p==='cu'){$('#cust').style.display='';return}go('m/'+key+'?p='+b.dataset.p)};
+ $('#cgo').onclick=()=>{const a=$('#cd1').value,b=$('#cd2').value;if(a&&b)go(`m/${key}?p=cu&d1=${a}&d2=${b}`)};
+ $('#pl').textContent=dshow(d1)+' to '+dshow(d2);
+ try{const r=await api(`/lens/api/module/${key}?d1=${d1}&d2=${d2}`);if(location.hash.indexOf('#/m/'+key)!==0)return;MP={key,d1,d2};drawModule(r)}catch(e){$('#mk').innerHTML='';err(e)}}
+function drawModule(r){disposeCharts();
+ const ks=r.kpis.map((k,i)=>`<div class="k" tabindex="0" data-i="${i}"><small>${esc(k.label)}</small><b>${k.error?'—':fmt(k.value,k.dec)}<em>${esc(k.unit)}</em></b><div class="s">${esc(k.title)}${k.period?'':' · as of now'}</div></div>`).join('');
+ $('#mk').innerHTML=(ks?`<div class="grid kpis">${ks}</div>`:'<div class="empty">No summary for this module.</div>')+`<div class="grid charts">${r.charts.map((c,i)=>`<div class="card"><h4>${esc(c.title)}</h4><div class="sub" style="margin:0 0 6px">${esc(c.unit||'')} · click a bar to open the rows</div><div class="ch" id="ch${i}"></div></div>`).join('')}</div>`;
+ document.querySelectorAll('#mk .k').forEach(el=>{const k=r.kpis[+el.dataset.i];el.onclick=()=>{const f=k.period&&k.date?[{c:k.date,op:'ge',v:r.d1},{c:k.date,op:'le',v:r.d2}]:[];openView(k.view,{f})}});
+ const A=css('--accent'),M=css('--mu'),L=css('--line'),T=css('--tx'),P2=css('--panel2'),L2=css('--line2');
+ r.charts.forEach((c,i)=>{const el=$('#ch'+i);const ch=echarts.init(el);CH.push(ch);const tip={trigger:'axis',backgroundColor:P2,borderColor:L2,textStyle:{color:T},valueFormatter:v=>fmt(v,2)+' '+(c.unit||'')};
+  if(c.kind==='month'){const ks=c.data.map(d=>d[0]);ch.setOption({backgroundColor:'transparent',tooltip:tip,grid:{left:56,right:14,top:14,bottom:28},xAxis:{type:'category',data:ks.map(k=>{const[y,m]=k.split('-');return MON[+m-1]+'-'+y.slice(2)}),axisLabel:{color:M},axisLine:{lineStyle:{color:L2}}},yAxis:{type:'value',axisLabel:{color:M},splitLine:{lineStyle:{color:L}}},
+    series:[{type:'bar',data:c.data.map(d=>+d[1].toFixed(2)),itemStyle:{color:A,borderRadius:[5,5,0,0]},barMaxWidth:26}]});
+   ch.on('click',p=>{const k=ks[p.dataIndex],[y,m]=k.split('-'),last=new Date(+y,+m,0).getDate();openView(c.view,{f:[{c:c.date,op:'ge',v:k+'-01'},{c:c.date,op:'le',v:k+'-'+String(last).padStart(2,'0')}]})})}
+  else{const d=[...c.data].reverse();ch.setOption({backgroundColor:'transparent',tooltip:Object.assign(tip,{trigger:'item'}),grid:{left:8,right:60,top:6,bottom:6,containLabel:true},xAxis:{type:'value',show:false},yAxis:{type:'category',data:d.map(x=>String(x[0]).slice(0,28)),axisLabel:{color:T,fontSize:11},axisLine:{show:false},axisTick:{show:false}},
+    series:[{type:'bar',data:d.map(x=>+x[1].toFixed(2)),itemStyle:{color:A,borderRadius:[0,5,5,0]},barMaxWidth:18,label:{show:true,position:'right',color:M,fontSize:11,formatter:p=>fmt(p.value,c.unit==='MT'||c.unit.startsWith('₹')?1:0)}}]});
+   ch.on('click',p=>{const v=d[p.dataIndex][0];const f=[{c:c.dim,op:'in',v:[v==='(blank)'?'':v]}];if(c.date)f.push({c:c.date,op:'ge',v:r.d1},{c:c.date,op:'le',v:r.d2});openView(c.view,{f})})}});
+}
+addEventListener('resize',()=>CH.forEach(c=>c.resize()));
+
+/* ---------- view browser ---------- */
+let V=null;
+function openView(view,st){const s=Object.assign({f:[],q:'',sort:'',desc:1,page:1,size:50,hide:[]},st||{});go('v/'+view+'?s='+encodeURIComponent(JSON.stringify(s)))}
+function stURL(){return 'v/'+V.view+'?s='+encodeURIComponent(JSON.stringify(V.s))}
+function push(){history.replaceState(null,'','#/'+stURL());loadRows()}
+async function viewP(view,qs){let s={f:[],q:'',sort:'',desc:1,page:1,size:50,hide:[]};try{Object.assign(s,JSON.parse(qs.get('s')||'{}'))}catch(e){}
+ const [m,x]=viewInfo(view);nav(m?m.key:'');
+ $('#main').innerHTML=`<div class="crumb"><a href="#/">Home</a> / ${m?`<a href="#/m/${m.key}">${esc(m.title)}</a>`:''}</div><h1>${esc(x?x.title:view)}</h1><div class="sub" id="vsub">${esc(view)}</div><div id="vnote"></div>
+ <div class="bar"><form class="q" id="qf"><input id="vq" placeholder="Search all text columns… (Enter)" value="${esc(s.q)}" aria-label="Search"></form>
+  <button class="btn" id="bcol" data-pop>☰ <span class="t">Columns</span></button><button class="btn" id="bxl">⤓ <span class="t">Excel</span></button><button class="btn" id="brs">↺ <span class="t">Reset</span></button><span class="sub" id="vinfo"></span></div>
+ <div class="row" id="chips" style="margin-bottom:10px"></div><div id="vbody"><div class="load"><span class="spin"></span> Loading…</div></div>`;
+ if(!V||V.view!==view){try{const meta=await api('/lens/api/meta/'+encodeURIComponent(view));V={view:meta.view,meta,s}}catch(e){$('#vbody').innerHTML='';err(e);return}}else V.s=s;
+ const mt=V.meta;$('#vsub').textContent=mt.view+(x&&x.as_of?' · synced '+dshow(x.as_of):'');
+ if(mt.note)$('#vnote').innerHTML=`<div class="note ${mt.note.startsWith('Warning')?'warn':''}">${esc(mt.note)}</div>`;
+ $('#qf').onsubmit=e=>{e.preventDefault();V.s.q=$('#vq').value.trim();V.s.page=1;push()};
+ $('#brs').onclick=()=>{V.s={f:[],q:'',sort:'',desc:1,page:1,size:V.s.size,hide:[]};$('#vq').value='';push()};
+ $('#bcol').onclick=e=>colPop(e.currentTarget);$('#bxl').onclick=exportX;
+ loadRows()}
+function colsShown(){return V.meta.cols.filter(c=>!V.s.hide.includes(c.name))}
+function chips(){const mt=V.meta,ops={has:'contains',eq:'=',ge:'≥',le:'≤',in:'is',blank:'is blank',notblank:'is not blank'};
+ $('#chips').innerHTML=V.s.f.map((f,i)=>{const c=mt.cols.find(x=>x.name===f.c);let v=f.v;if(Array.isArray(v))v=v.length>3?v.slice(0,3).map(x=>x||'(blank)').join(', ')+' +'+(v.length-3):v.map(x=>x||'(blank)').join(', ');else if(c&&c.kind==='date')v=dshow(v);
+  return `<span class="chip"><b>${esc(f.c)}</b> ${ops[f.op]||f.op} ${esc(v==null?'':v)}<button aria-label="Remove filter" data-i="${i}">✕</button></span>`}).join('')+(V.s.f.length>1?'<button class="btn sm" id="clrf">Clear filters</button>':'');
+ $('#chips').querySelectorAll('button[data-i]').forEach(b=>b.onclick=()=>{V.s.f.splice(+b.dataset.i,1);V.s.page=1;push()});const cf=$('#clrf');if(cf)cf.onclick=()=>{V.s.f=[];V.s.page=1;push()}}
+function qsFor(extra){const s=V.s;const p=new URLSearchParams({f:JSON.stringify(s.f),q:s.q||'',sort:s.sort||'',desc:s.desc?1:0,cols:colsShown().map(c=>c.name).join('|')});for(const k in extra||{})p.set(k,extra[k]);return p.toString()}
+let RQ=0;
+async function loadRows(){chips();const id=++RQ;const vb=$('#vbody');vb.style.opacity=.55;if(!vb.querySelector('table')&&!vb.querySelector('.cards'))vb.innerHTML='<div class="load"><span class="spin"></span> Loading…</div>';
+ $('#vinfo').innerHTML='<span class="spin"></span>';
+ try{const r=await api('/lens/api/rows/'+encodeURIComponent(V.view)+'?'+qsFor({page:V.s.page,size:V.s.size}));if(id!==RQ)return;V.last=r;drawRows(r)}catch(e){if(id!==RQ)return;vb.innerHTML='';$('#vinfo').textContent='';err(e)}finally{vb.style.opacity=1}}
+function cell(c,v){if(v==null||v==='')return '<td></td>';
+ if(c.kind==='num')return `<td class="n">${fmt(v,3)}</td>`;
+ if(c.kind==='date')return `<td>${esc(dshow(v))}</td>`;
+ if(c.role)return `<td title="${esc(v)}"><button class="lk" data-pop data-c="${esc(c.name)}" data-r="${c.role}" data-v="${esc(v)}">${esc(v)}</button></td>`;
+ return `<td title="${esc(v)}">${esc(v)}</td>`}
+function drawRows(r){const mt=V.meta,by={};mt.cols.forEach(c=>by[c.name]=c);const cs=r.cols.map(n=>by[n]||{name:n,kind:'text'});
+ const pages=Math.max(1,Math.ceil(r.total/r.size));$('#vinfo').textContent=fmt(r.total)+' rows · '+r.seconds+' s';
+ if(!r.total){$('#vbody').innerHTML=`<div class="empty">No rows match.${V.s.f.length||V.s.q?' <button class="btn sm" onclick="V.s.f=[];V.s.q=\'\';document.querySelector(\'#vq\').value=\'\';push()">Clear filters</button>':''}</div>`;return}
+ const fset=new Set(V.s.f.map(f=>f.c));
+ const head=cs.map(c=>`<th><div class="h"><span data-sort="${esc(c.name)}" title="Sort">${esc(c.name)}${V.s.sort===c.name?(V.s.desc?' ↓':' ↑'):(!V.s.sort&&mt.date===c.name?' ↓':'')}</span><button class="fb ${fset.has(c.name)?'on':''}" data-pop data-f="${esc(c.name)}" aria-label="Filter ${esc(c.name)}">⏷</button></div></th>`).join('');
+ const body=r.rows.map(row=>'<tr>'+row.map((v,i)=>cell(cs[i],v)).join('')+'</tr>').join('');
+ const cards=r.rows.map(row=>{const kv=row.map((v,i)=>[cs[i],v]).filter(x=>x[1]!=null&&x[1]!=='');const top=kv.slice(0,4),rest=kv.slice(4);const f=([c,v])=>`<div class="kv"><span>${esc(c.name)}</span><b>${c.kind==='num'?fmt(v,3):c.kind==='date'?esc(dshow(v)):c.role?`<button class="lk" data-pop data-c="${esc(c.name)}" data-r="${c.role}" data-v="${esc(v)}">${esc(v)}</button>`:esc(v)}</b></div>`;
+  return `<div class="rc">${top.map(f).join('')}${rest.length?`<details><summary>${rest.length} more</summary>${rest.map(f).join('')}</details>`:''}</div>`}).join('');
+ $('#vbody').innerHTML=`<div class="tw"><table><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div><div class="cards">${cards}</div>
+ <div class="pager"><span>Page ${fmt(r.page)} of ${fmt(pages)}</span><button class="btn sm" id="pp" ${r.page<=1?'disabled':''}>‹ Prev</button><button class="btn sm" id="pn" ${r.page>=pages?'disabled':''}>Next ›</button>
+ <select class="in" id="psz" aria-label="Rows per page">${[50,100,200].map(n=>`<option ${n===r.size?'selected':''}>${n}</option>`).join('')}</select></div>`;
+ $('#pp').onclick=()=>{V.s.page--;push()};$('#pn').onclick=()=>{V.s.page++;push()};$('#psz').onchange=e=>{V.s.size=+e.target.value;V.s.page=1;push()};
+ $('#vbody').querySelectorAll('[data-sort]').forEach(el=>el.onclick=()=>{const c=el.dataset.sort;if(V.s.sort===c)V.s.desc=V.s.desc?0:1;else{V.s.sort=c;V.s.desc=1}V.s.page=1;push()});
+ $('#vbody').querySelectorAll('[data-f]').forEach(el=>el.onclick=e=>{e.stopPropagation();filterPop(el,by[el.dataset.f])});
+ $('#vbody').querySelectorAll('.lk').forEach(el=>el.onclick=e=>{e.stopPropagation();linkPop(el)})}
+function setF(col,list){V.s.f=V.s.f.filter(f=>f.c!==col).concat(list);V.s.page=1;closePop();push()}
+async function filterPop(el,c){const cur=V.s.f.filter(f=>f.c===c.name);
+ if(c.kind==='date'){const P=periods();const ge=(cur.find(f=>f.op==='ge')||{}).v||'',le=(cur.find(f=>f.op==='le')||{}).v||'';
+  const p=popAt(el,`<h5>${esc(c.name)}</h5><div class="row"><input type="date" id="fd1" value="${ge}"> to <input type="date" id="fd2" value="${le}"></div><div class="row" style="margin-top:8px">${Object.entries(P).map(([k,v])=>`<button class="btn sm" data-k="${k}">${v[0]}</button>`).join('')}</div><div class="row" style="margin-top:10px"><button class="btn sm pri" id="fa">Apply</button><button class="btn sm" id="fc">Clear</button><button class="btn sm" id="fb">Blank only</button></div>`);
+  p.querySelectorAll('[data-k]').forEach(b=>b.onclick=()=>{const v=P[b.dataset.k];setF(c.name,[{c:c.name,op:'ge',v:v[1]},{c:c.name,op:'le',v:v[2]}])});
+  p.querySelector('#fa').onclick=()=>{const a=$('#fd1').value,b=$('#fd2').value,l=[];if(a)l.push({c:c.name,op:'ge',v:a});if(b)l.push({c:c.name,op:'le',v:b});setF(c.name,l)};
+  p.querySelector('#fc').onclick=()=>setF(c.name,[]);p.querySelector('#fb').onclick=()=>setF(c.name,[{c:c.name,op:'blank'}]);return}
+ if(c.kind==='num'){const ge=(cur.find(f=>f.op==='ge')||{}).v??'',le=(cur.find(f=>f.op==='le')||{}).v??'';
+  const p=popAt(el,`<h5>${esc(c.name)}</h5><div class="row"><input class="in" style="width:110px" id="fn1" placeholder="min" value="${ge}" inputmode="decimal"> to <input class="in" style="width:110px" id="fn2" placeholder="max" value="${le}" inputmode="decimal"></div><div class="row" style="margin-top:10px"><button class="btn sm pri" id="fa">Apply</button><button class="btn sm" id="fc">Clear</button></div>`);
+  p.querySelector('#fa').onclick=()=>{const a=$('#fn1').value.trim(),b=$('#fn2').value.trim(),l=[];if(a!=='')l.push({c:c.name,op:'ge',v:a});if(b!=='')l.push({c:c.name,op:'le',v:b});setF(c.name,l)};p.querySelector('#fc').onclick=()=>setF(c.name,[]);return}
+ const inF=cur.find(f=>f.op==='in'),sel=new Set(inF?inF.v:[]),has=(cur.find(f=>f.op==='has')||{}).v||'';
+ const p=popAt(el,`<h5>${esc(c.name)}</h5><input class="in" style="width:100%" id="fs" placeholder="Search values…"><div class="vals" id="fv"><div class="load" style="padding:16px"><span class="spin"></span></div></div>
+  <div class="row"><input class="in" style="flex:1" id="fh" placeholder="…or text contains" value="${esc(has)}"></div><div class="row" style="margin-top:10px"><button class="btn sm pri" id="fa">Apply</button><button class="btn sm" id="fc">Clear</button><button class="btn sm" id="fb">Blank</button></div>`,320);
+ let tm;const load=async()=>{const s=p.querySelector('#fs').value.trim();try{const others=V.s.f.filter(f=>f.c!==c.name);const r=await api('/lens/api/values/'+encodeURIComponent(V.view)+'?'+new URLSearchParams({c:c.name,f:JSON.stringify(others),q:V.s.q||'',s}));
+  const box=p.querySelector('#fv');if(!box)return;box.innerHTML=r.values.length?r.values.map(([v,n])=>`<label><input type="checkbox" value="${esc(v??'')}" ${sel.has(v??'')?'checked':''}><span>${esc(v===''||v==null?'(blank)':v)}</span><em>${fmt(n)}</em></label>`).join(''):'<div class="empty" style="padding:14px">No values</div>';
+  box.querySelectorAll('input').forEach(i=>i.onchange=()=>{i.checked?sel.add(i.value):sel.delete(i.value)})}catch(e){const box=p.querySelector('#fv');if(box)box.innerHTML=`<div class="err" style="margin:6px">${esc(e.message)}</div>`}};
+ p.querySelector('#fs').oninput=()=>{clearTimeout(tm);tm=setTimeout(load,350)};load();
+ p.querySelector('#fa').onclick=()=>{const h=p.querySelector('#fh').value.trim(),l=[];if(sel.size)l.push({c:c.name,op:'in',v:[...sel]});if(h)l.push({c:c.name,op:'has',v:h});setF(c.name,l)};
+ p.querySelector('#fc').onclick=()=>setF(c.name,[]);p.querySelector('#fb').onclick=()=>setF(c.name,[{c:c.name,op:'blank'}])}
+function linkPop(el){const c=el.dataset.c,v=el.dataset.v,role=el.dataset.r,lbl={doc:'document',party:'party',item:'item'}[role];
+ const p=popAt(el,`<h5 style="word-break:break-all">${esc(v)}</h5><div class="menu"><button id="l1">Show only this ${lbl} here</button><button id="l2">Find this ${lbl} in every view</button><button id="l3">Copy</button></div>`,260);
+ p.querySelector('#l1').onclick=()=>setF(c,[{c,op:'in',v:[v]}]);p.querySelector('#l2').onclick=()=>{closePop();go('find/'+role+'/'+encodeURIComponent(v))};
+ p.querySelector('#l3').onclick=()=>{navigator.clipboard&&navigator.clipboard.writeText(v);closePop();toast('Copied')}}
+function colPop(el){const p=popAt(el,`<h5>Columns</h5><div class="row"><button class="btn sm" id="ca">Show all</button><button class="btn sm" id="cn">Hide all</button></div><div class="vals">${V.meta.cols.map(c=>`<label><input type="checkbox" value="${esc(c.name)}" ${V.s.hide.includes(c.name)?'':'checked'}><span>${esc(c.name)}</span><em>${c.kind}</em></label>`).join('')}</div><button class="btn sm pri" id="cap">Apply</button>`,300);
+ p.querySelector('#ca').onclick=()=>p.querySelectorAll('.vals input').forEach(i=>i.checked=true);p.querySelector('#cn').onclick=()=>p.querySelectorAll('.vals input').forEach(i=>i.checked=false);
+ p.querySelector('#cap').onclick=()=>{const h=[...p.querySelectorAll('.vals input')].filter(i=>!i.checked).map(i=>i.value);if(h.length===V.meta.cols.length){toast('Keep at least one column');return}V.s.hide=h;closePop();push()}}
+async function exportX(){const b=$('#bxl');b.disabled=true;toast('Preparing Excel…',60000);
+ try{const r=await fetch('/lens/api/export/'+encodeURIComponent(V.view)+'?'+qsFor(),{credentials:'same-origin'});
+  if(!r.ok){let m='Export failed';try{m=(await r.json()).detail||m}catch(e){}throw new Error(m)}
+  const blob=await r.blob(),cd=r.headers.get('content-disposition')||'',fn=(cd.match(/filename="([^"]+)"/)||[])[1]||'LENS.xlsx';
+  const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=fn;document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);toast('Excel downloaded')}
+ catch(e){toast('⚠ '+e.message,7000)}finally{b.disabled=false}}
+
+/* ---------- find ---------- */
+async function findP(kind,value){nav('');$('#findq').value=value;
+ $('#main').innerHTML=`<div class="crumb"><a href="#/">Home</a> / Find</div><h1>“${esc(value)}”</h1><div class="sub">Looking in every view you may see${kind!=='any'?' · as '+esc(kind):''}…</div><div id="fr"><div class="load"><span class="spin"></span> Searching all views — this can take a few seconds…</div></div>`;
+ try{const r=await api('/lens/api/find?'+new URLSearchParams({v:value,kind}));
+  if(!r.hits.length){$('#fr').innerHTML=`<div class="empty">Not found as a document no., party name or item code (exact match). Try the search box inside a view for partial text.</div>`;return}
+  const mods={};r.hits.forEach(h=>(mods[h.module]=mods[h.module]||[]).push(h));
+  $('#fr').innerHTML=Object.entries(mods).map(([k,hs])=>{const m=CAT.modules.find(x=>x.key===k)||{title:k,icon:''};return `<h3 style="margin:22px 0 6px">${m.icon} ${esc(m.title)}</h3><div class="card" style="padding:0">${hs.map(h=>`<div class="hit" tabindex="0" data-v="${esc(h.view)}" data-c="${esc(h.col)}"><div><b>${esc(h.title)}</b><div class="sub" style="margin:0">${esc(h.col)} · ${esc(h.role)}</div></div><span class="c">${fmt(h.count)} row${h.count>1?'s':''}</span><span>›</span></div>`).join('')}</div>`}).join('');
+  $('#fr').querySelectorAll('.hit').forEach(el=>{const f=()=>openView(el.dataset.v,{f:[{c:el.dataset.c,op:'in',v:[value]}]});el.onclick=f;el.onkeydown=e=>{if(e.key==='Enter')f()}})}
+ catch(e){$('#fr').innerHTML='';err(e)}}
+
+/* ---------- router ---------- */
+async function route(){closePop();disposeCharts();const h=decodeURIComponent((location.hash||'#/').slice(2));const [path,q]=(location.hash.slice(2)).split('?');const qs=new URLSearchParams(q||'');const parts=path.split('/');
+ try{if(!CAT)CAT=await api('/lens/api/catalog')}catch(e){$('#main').innerHTML='';err(e);return}
+ if(!CAT.modules.length){nav('');$('#main').innerHTML='<div class="empty">No ERP views are in your access yet. Please contact your admin.</div>';return}
+ if(parts[0]==='m')return moduleP(parts[1],qs);
+ if(parts[0]==='v')return viewP(decodeURIComponent(parts[1]),qs);
+ if(parts[0]==='find')return findP(parts[1]||'any',decodeURIComponent(parts.slice(2).join('/')));
+ home()}
+addEventListener('hashchange',route);route();
+</script>
+</body>
+</html>
