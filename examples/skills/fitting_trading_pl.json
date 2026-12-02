@@ -1,0 +1,17 @@
+{
+ "name": "fitting_trading_pl",
+ "title": "Fitting Trading P&L - monthly profit / loss of trading fittings (CS / SS, godown GOLIA)",
+ "description": "Fitting Trading P&L of the U3 trading fittings (godown GOLIA): opening stock, purchase (GRN), sales and closing stock in Kg and Rs by CS / SS fitting and item type (flange, elbow, tee, reducer, nipple, coupling, stub end, bolt, nut, washer, gasket, misc), profit / loss = closing + sales - purchase - opening. Use for: '/fitting_trading_pl', '/fitting-pl', 'fitting P&L', 'fitting trading profit', 'fitting profit loss', 'trading fitting margin'.",
+ "rules": "SOURCE\n1. Purchase = VIEW_GRN_PBI, GODOWN_CODE GOLIA, item codes H.. (Kg AQTYRECD, Nos QTYRECD, value MAT_VALU).\n2. Sales = VIEW_ITEM_LEDGER_PBI, TNATURE SALE, GODOWN_CODE GOLIA, item codes H.. (Kg AQTYISSUED, value AFIELD1 material amount).\n3. Closing stock = month-end fitting stock (VIEW_WIP_STOCK_PBI when it is in the replica, else the uploaded 'Stock Sheet Fitting - Itemwise' Excel), valued Nos x GRN rate; no GRN rate -> previous GRN rate of the item.\n4. Opening stock = previous month's closing; if it was never saved it is estimated from the month's movements and flagged.\n5. ALWAYS use run_report_engine(skill_name='fitting_trading_pl', from_date, to_date) for one month. Never write SQL for this report.\n6. CS Fittings = item codes HC, SS Fittings = HS / HU.",
+ "output_format": "Call run_report_engine ONCE. It delivers the KPI cards, the Excel and the live Fitting Trading P&L page. Reply with 2-3 lines: sales, purchase, profit / loss and margin, and say if the opening stock is an estimate.",
+ "default_formats": [
+  "table",
+  "excel"
+ ],
+ "sql_template": "{\n \"engine\": \"fitting_pl\",\n \"formats\": [\"table\", \"excel\", \"dashboard\"],\n \"template\": \"app/templates/dashboards/fitting_pl_v1.html\"\n}",
+ "example_output": "Nov-2026 fitting trading: Sales 48.79 L, Purchase 55.24 L, Profit 6.1 L (12.5%). Opening stock is an estimate until the Oct stock sheet is uploaded.",
+ "allowed_roles": [
+  "admin",
+  "manager"
+ ]
+}

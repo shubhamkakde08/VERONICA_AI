@@ -418,7 +418,7 @@ const Holo = (() => {
           x.drawImage(cv, 0, y * dpr, W * dpr, h * dpr, o, y, W, h); } }
       x.globalCompositeOperation = "source-over";
     }
-    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 33);   // calm motion (e.g. Remote Desktop): slow, never blank
+    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 100);   // calm motion (e.g. Remote Desktop): slow, never blank
   }
   requestAnimationFrame(frame);
   function setScene(s){ scene = s; born = t; glitch = .35; }
@@ -541,7 +541,7 @@ const JetFx = (() => {
   }
   (function frame(now){
     t += Math.min(.05, (now - last) / 1000); last = now;
-    if (!document.hidden) document.querySelectorAll("canvas.jetcv").forEach(cv => { try { draw(cv); } catch {} });
+    if (!document.hidden) document.querySelectorAll("canvas.jetcv").forEach(cv => { try { draw(cv); } catch {} }); if (REDUCE) return void setTimeout(() => requestAnimationFrame(frame), 100);
     requestAnimationFrame(frame);
   })(performance.now());
   return {};

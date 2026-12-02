@@ -1,0 +1,17 @@
+{
+ "name": "stock_mis_dashboard",
+ "title": "Stock MIS Dashboard (groupwise stock on hand: division, item nature, item group, godown, grade, finish)",
+ "description": "Stock MIS Dashboard - groupwise stock on hand from VIEW_GROUPWISE_STOCK_PBI (Venus Groupwise Stock MIS). Use for: '/stock_mis_dashboard', 'stock MIS', 'stock dashboard', 'groupwise stock', 'stock on hand', 'current stock', 'godown stock', 'FG stock', 'RM stock', 'scrap stock', 'rework / rejection stock', 'stock by item group / grade / godown'.",
+ "rules": "SOURCE\n1. Data: VIEW_GROUPWISE_STOCK_PBI - stock on hand now, one row per division / item nature / item group / godown / grade / finish type, STOCK_QTY in KG.\n2. ALWAYS use run_report_engine(skill_name='stock_mis_dashboard', from_date=today, to_date=today). Never write SQL for this report.\n3. It is a snapshot: there is no period. Dates the user gives do not change the figures - say the stock is 'as on' the time shown.\n4. Quantities in MT (KG / 1000). Item nature: FG Finished Goods, RM Raw Material, SM Semi-Finished, SC Scrap.\n5. Location stage comes from the godown code: DIS = Dispatch, QC/TPI = inspection, REW = Rework, REJ = Rejection, WIP/CUT/SLT = process, FG/RM stores, SCR = scrap yard.\n6. Division-locked users see only their division (U1 or U2).\nOUTPUT\nKPI cards, stock by nature / division / item group / top godowns and the Stock MIS Dashboard (slicers, charts, heat matrix, detail explorer, CSV).\nWIP TAB: VIEW_WIP_STOCK_PBI (work-order balance to process, kg; fittings in Nos; 22 columns incl. ITEM_NATURE, OLDITEM_CODE, FINAL_GRADE) is shown in the WIP Stock tab of the same dashboard.",
+ "output_format": "Call run_report_engine ONCE. It delivers KPI cards (total stock MT, FG, RM, SM, scrap, ready at dispatch, rework + rejection, item groups, godowns), the tables and the live dashboard by itself. Reply with a 2-3 line summary: total stock, the biggest item group, and FG ready at dispatch vs rework/rejection.",
+ "default_formats": [
+  "table",
+  "chart"
+ ],
+ "sql_template": "{\n \"engine\": \"stock_mis\",\n \"source\": \"VIEW_GROUPWISE_STOCK_PBI\",\n \"formats\": [\n  \"table\",\n  \"chart\",\n  \"html\",\n  \"excel\",\n  \"dashboard\"\n ],\n \"template\": \"app/templates/dashboards/stock_mis_v1.html\"\n}",
+ "example_output": "Stock as on 27-Nov-2026 11:17: Total 7,991.5 MT | FG 4,116.5 | RM 2,324.0 | SM 1,106.8 | Scrap 444.2 | Ready @ dispatch 1,327.9 | Rework + rejection 468.7 MT. Tables by nature, division, item group, top godowns, and the dashboard.",
+ "allowed_roles": [
+  "admin",
+  "manager"
+ ]
+}

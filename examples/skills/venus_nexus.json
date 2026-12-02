@@ -1,0 +1,11 @@
+{
+ "name": "venus_nexus",
+ "title": "VENUS NEXUS - one cinematic view of the company (dispatch map, exports, material journey, production, order book, money flow)",
+ "description": "VENUS NEXUS company command view built from the ERP replica: India state map and export map of dispatch, material journey (suppliers to mills to customers), order intake vs production vs dispatch, open order book, production heartbeat, plants, customer universe, money flow. Use for: '/venus_nexus', 'nexus', 'company overview', 'command view', 'where do we sell', 'dispatch map', 'export countries', 'material journey', 'big picture'.",
+ "rules": "SOURCE\n1. Aggregates only from VIEW_ITEM_LEDGER_PBI, VIEW_SALE_INVOICE_PBI, VIEW_ACC_MAST_PBI, VIEW_FINAL_PROD_PBI, VIEW_SALES_ORDER_PBI.\n2. ALWAYS use run_report_engine(skill_name='venus_nexus', from_date, to_date). Never write SQL for this report.\n3. Default period = financial year to date.\n4. Sales value = item ledger SALE TAX_ONAMOUNT (Rs Cr). Dispatch MT = sale invoices. Final production MT = final production view. Open order book and overdue = sales orders pending qty (MT). Store consumption = ISSI VALISSUED. Goods received = GRNI VALRECD.\n5. Customer state / country come from the account master; customers without them are left off the maps.\n6. Material journey bands are movement totals (KG lines), not a stock balance.\n7. Division-locked users see only their division; plant-locked users cannot open it.",
+ "output_format": "Call run_report_engine ONCE. It delivers the KPI cards and the live VENUS NEXUS page. Reply with a 2-3 line summary: sales value, dispatch MT, open order book and overdue MT.",
+ "default_formats": ["table", "chart"],
+ "sql_template": "{\n \"engine\": \"nexus\",\n \"formats\": [\"table\", \"dashboard\"],\n \"template\": \"app/templates/dashboards/nexus_v1.html\"\n}",
+ "example_output": "Sales value 739.69 Rs Cr | Dispatch 23,540 MT | Final production 36,130 MT | Open order book 18,392 MT (4,679 MT overdue).",
+ "allowed_roles": ["admin", "manager"]
+}

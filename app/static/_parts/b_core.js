@@ -6,7 +6,7 @@ let token = store.get("rb_session") || "";
 let passwordMode = true, ME = null;
 const urlToken = new URLSearchParams(location.search).get("token");
 if (location.search.includes("token=")) history.replaceState(null, "", location.pathname);
-const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches;
+const REDUCE = matchMedia("(prefers-reduced-motion: reduce)").matches; if (REDUCE) { const lf = document.createElement("style"); lf.textContent = "*,*::before,*::after{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}"; document.head.appendChild(lf); }
 
 /* ---------------- theme: Aurora (premium) | Arc (Iron-Man HUD) */
 function setTheme(t){
@@ -123,7 +123,7 @@ const Core = (() => {
       }
       x.globalCompositeOperation = "source-over";
     }
-    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 33);   // calm motion (e.g. Remote Desktop): slow, never blank
+    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 100);   // calm motion (e.g. Remote Desktop): slow, never blank
   }
   requestAnimationFrame(frame);
   return { set(m){ mode = m; }, theme(th){ theme = th; if (th === "aurora") fit(); } };
@@ -673,7 +673,7 @@ const HudFx = (() => {
     if (!document.hidden && !(typeof Forge3D !== "undefined" && Forge3D.active)) { t += dt;          // Forge: the side screens are 3D
       for (const [k, fn] of [[R, radarT], [Gb, globeT], [Wv, waveT], [Nt, netT]]) { if (!k || !k.w || k.c.offsetParent === null) continue;
         k.x.setTransform(dpr, 0, 0, dpr, 0, 0); k.x.clearRect(0, 0, k.w, k.h); fn(k, sp); } }
-    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 33);   // calm motion (e.g. Remote Desktop): slow, never blank
+    if (!REDUCE) requestAnimationFrame(frame); else setTimeout(() => requestAnimationFrame(frame), 100);   // calm motion (e.g. Remote Desktop): slow, never blank
   })(performance.now());
   return {};
 })();

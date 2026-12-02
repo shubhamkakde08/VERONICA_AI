@@ -1,0 +1,1292 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Stock Intelligence · Venus Pipes</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<script>
+(function(){var t=null;try{t=localStorage.getItem('smi-theme')}catch(e){}
+if(window.__INIT&&window.__INIT.theme)t=window.__INIT.theme;
+if(t!=='light'&&t!=='dark')t='dark';
+document.documentElement.setAttribute('data-theme',t)})();
+</script>
+<style>
+:root{--r:18px;--font:"Inter","Segoe UI",system-ui,-apple-system,Roboto,Arial,sans-serif;--mono:"Cascadia Mono",Consolas,monospace}
+/* charcoal black glass (primary) */
+:root[data-theme=dark]{
+ --bg:#08090b;--bg2:#101115;--bg3:#16171c;
+ --g1:#3d8bff;--g2:#8b5cf6;--em:#10b981;--am:#f59e0b;
+ --glass:rgba(26,27,33,.62);--glass2:rgba(34,36,43,.66);--glass3:rgba(44,46,55,.82);--stroke:rgba(255,255,255,.07);--stroke2:rgba(255,255,255,.14);--hl:rgba(255,255,255,.06);
+ --tx:#eceef3;--mu:#8d93a3;--acc:#5b9dff;--acc2:#34d399;--acc3:#a78bfa;
+ --pos:#34d399;--neg:#f87171;--warn:#fbbf24;--crit:#ef4444;
+ --sh:0 24px 60px -24px rgba(0,0,0,.85),inset 0 1px 0 rgba(255,255,255,.05);--hm:91,157,255;color-scheme:dark}
+:root[data-theme=light]{
+ --bg:#eceef2;--bg2:#f6f7f9;--bg3:#ffffff;
+ --g1:#2563eb;--g2:#7c3aed;--em:#059669;--am:#d97706;
+ --glass:rgba(255,255,255,.7);--glass2:rgba(255,255,255,.82);--glass3:rgba(246,247,250,.95);--stroke:rgba(20,24,40,.09);--stroke2:rgba(20,24,40,.18);--hl:rgba(255,255,255,.9);
+ --tx:#15171e;--mu:#5d6270;--acc:#2563eb;--acc2:#059669;--acc3:#7c3aed;
+ --pos:#059669;--neg:#dc2626;--warn:#b45309;--crit:#b91c1c;
+ --sh:0 16px 40px -20px rgba(20,24,40,.25),inset 0 1px 0 rgba(255,255,255,.8);--hm:37,99,235;color-scheme:light}
+*{box-sizing:border-box}html,body{margin:0}
+body{font-family:var(--font);background:var(--bg);color:var(--tx);font-size:14px;line-height:1.45;-webkit-font-smoothing:antialiased;min-height:100vh;overflow-x:hidden}
+button,input,select{font:inherit;color:inherit}
+[hidden]{display:none!important}
+.mut{color:var(--mu)}
+.ico{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round;flex:none}
+/* ambient motion layer (live-rendered background film) */
+#amb{position:fixed;inset:0;z-index:-1;width:100vw;height:100vh;display:block;background:radial-gradient(1100px 700px at 8% -12%,rgba(61,139,255,.13),transparent 60%),radial-gradient(900px 600px at 105% 8%,rgba(139,92,246,.12),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2))}
+:root[data-theme=light] #amb{background:radial-gradient(1100px 700px at 8% -12%,rgba(37,99,235,.10),transparent 60%),radial-gradient(900px 600px at 105% 8%,rgba(124,58,237,.08),transparent 60%),linear-gradient(180deg,var(--bg),var(--bg2))}
+.gl{background:linear-gradient(160deg,var(--hl),transparent 38%),var(--glass);border:1px solid var(--stroke);border-radius:var(--r);box-shadow:var(--sh);backdrop-filter:blur(18px) saturate(130%);-webkit-backdrop-filter:blur(18px) saturate(130%)}
+/* header */
+.top{position:sticky;top:0;z-index:60;background:color-mix(in srgb,var(--bg) 74%,transparent);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);border-bottom:1px solid var(--stroke)}
+.top-in{max-width:1680px;margin:auto;padding:12px 22px;display:flex;gap:14px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.brand{display:flex;gap:12px;align-items:center;min-width:0}
+.mark{width:40px;height:40px;border-radius:12px;background:conic-gradient(from 200deg,var(--g1),var(--g2),var(--em),var(--g1));display:grid;place-items:center;color:#fff;font-weight:800;flex:none;box-shadow:0 10px 28px -10px var(--g1);position:relative}
+.mark::after{content:"";position:absolute;inset:2px;border-radius:10px;background:#0c0d10}
+.mark span{position:relative;z-index:1;font-size:13px;letter-spacing:.02em;background:linear-gradient(135deg,#9cc3ff,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+.brand h1{margin:0;font-size:17px;letter-spacing:-.01em}
+.brand p{margin:1px 0 0;font-size:12px;color:var(--mu);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:52vw}
+.ctl{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.btn{border:1px solid var(--stroke2);background:var(--glass2);border-radius:11px;padding:7px 12px;font-size:13px;font-weight:600;cursor:pointer;display:inline-flex;gap:7px;align-items:center;white-space:nowrap;transition:border-color .15s,transform .15s}
+.btn:hover{border-color:var(--acc);transform:translateY(-1px)}
+.btn:disabled{opacity:.5;cursor:wait;transform:none}
+.btn.pri{background:linear-gradient(135deg,var(--g1),var(--g2));border-color:transparent;color:#fff}
+.btn.play{background:linear-gradient(135deg,rgba(16,185,129,.22),rgba(61,139,255,.22));border-color:rgba(52,211,153,.45)}
+.btn.sm{padding:4px 10px;font-size:12px;border-radius:9px}
+.seg{display:inline-flex;background:var(--glass2);border:1px solid var(--stroke);border-radius:11px;padding:3px;gap:2px;flex-wrap:wrap}
+.seg button{border:0;background:none;padding:5px 11px;border-radius:8px;cursor:pointer;font-size:12.5px;font-weight:600;color:var(--mu)}
+.seg button:hover{color:var(--tx)}
+.seg button.on{background:var(--glass3);color:var(--tx);box-shadow:0 1px 4px #0005}
+/* intro film */
+#intro{position:fixed;inset:0;z-index:300;background:#050608;display:grid;place-items:center;overflow:hidden;transition:opacity .8s ease,visibility .8s}
+#intro.out{opacity:0;visibility:hidden}
+#intro canvas{position:absolute;inset:0;width:100%;height:100%}
+#intro .ti{position:relative;text-align:center;color:#eceef3;padding:0 24px}
+#intro .eb{font-size:12px;letter-spacing:.42em;text-transform:uppercase;color:#8d93a3;opacity:0;animation:fadeUp 1s .5s forwards}
+#intro h2{margin:14px 0 8px;font-size:clamp(30px,5.4vw,64px);font-weight:800;letter-spacing:-.035em;line-height:1.02;background:linear-gradient(100deg,#fff 20%,#9cc3ff 45%,#c4b5fd 60%,#fff 80%);background-size:250% 100%;-webkit-background-clip:text;background-clip:text;color:transparent;opacity:0;animation:fadeUp 1.1s .9s forwards,sheen 4s 1.6s ease-in-out infinite}
+#intro .sb{font-size:14px;color:#9aa0ae;opacity:0;animation:fadeUp 1s 1.5s forwards}
+#intro .nums{display:flex;gap:clamp(16px,4vw,48px);justify-content:center;margin-top:30px;flex-wrap:wrap}
+#intro .nums div{opacity:0;animation:fadeUp .9s forwards}
+#intro .nums b{display:block;font-size:clamp(20px,2.6vw,30px);font-variant-numeric:tabular-nums;color:#fff}
+#intro .nums small{font-size:11px;letter-spacing:.14em;text-transform:uppercase;color:#8d93a3}
+#intro .skip{position:absolute;right:22px;bottom:20px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#cfd3dc;border-radius:999px;padding:6px 14px;font-size:12px;cursor:pointer}
+#intro .bar{position:absolute;left:0;bottom:0;height:2px;background:linear-gradient(90deg,#3d8bff,#8b5cf6,#10b981);width:0;animation:grow 5.2s linear forwards}
+@keyframes fadeUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+@keyframes sheen{0%,100%{background-position:100% 0}50%{background-position:0 0}}
+@keyframes grow{to{width:100%}}
+/* briefing film (auto-playing story) */
+#film{position:fixed;inset:0;z-index:250;background:rgba(5,6,8,.985);display:flex;flex-direction:column;color:#eceef3}
+#film canvas.bgc{position:absolute;inset:0;width:100%;height:100%}
+#film .stage{position:relative;flex:1;display:grid;place-items:center;padding:40px 6vw;overflow:hidden}
+#film .scene{width:min(1100px,100%);animation:scIn .7s cubic-bezier(.2,.7,.2,1)}
+@keyframes scIn{from{opacity:0;transform:translateY(24px) scale(.985);filter:blur(6px)}to{opacity:1;transform:none;filter:none}}
+#film .k1{font-size:12px;letter-spacing:.34em;text-transform:uppercase;color:#8d93a3}
+#film h3{font-size:clamp(26px,4vw,48px);margin:10px 0 18px;letter-spacing:-.03em;line-height:1.08}
+#film .big{font-size:clamp(40px,7vw,88px);font-weight:800;letter-spacing:-.04em;font-variant-numeric:tabular-nums;background:linear-gradient(100deg,#fff,#9cc3ff 55%,#c4b5fd);-webkit-background-clip:text;background-clip:text;color:transparent}
+#film .row{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px}
+#film .cell{background:rgba(255,255,255,.045);border:1px solid rgba(255,255,255,.09);border-radius:16px;padding:16px 18px;animation:scIn .7s both}
+#film .cell b{display:block;font-size:24px;font-variant-numeric:tabular-nums}
+#film .cell small{color:#9aa0ae;font-size:12px}
+#film .bars{display:grid;gap:10px;margin-top:12px}
+#film .br{display:grid;grid-template-columns:minmax(120px,240px) 1fr 110px;gap:12px;align-items:center;font-size:14px}
+#film .br i{display:block;height:12px;border-radius:6px;background:linear-gradient(90deg,#3d8bff,#8b5cf6);width:0;transition:width 1.4s cubic-bezier(.2,.7,.2,1)}
+#film .br em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums;color:#cfd3dc}
+#film .sev{display:inline-block;padding:3px 10px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+#film .ctrl{position:relative;display:flex;gap:10px;align-items:center;padding:14px 22px;border-top:1px solid rgba(255,255,255,.08)}
+#film .ctrl button{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.14);color:#e5e7ee;border-radius:10px;padding:6px 12px;cursor:pointer;font-weight:600}
+#film .pr{flex:1;display:flex;gap:4px}
+#film .pr i{flex:1;height:3px;border-radius:2px;background:rgba(255,255,255,.14);overflow:hidden;position:relative}
+#film .pr i b{position:absolute;inset:0;width:0;background:linear-gradient(90deg,#3d8bff,#10b981)}
+#film .cap{font-size:12px;color:#9aa0ae;min-width:60px;text-align:right}
+/* empty / loader */
+.ld{position:fixed;inset:0;z-index:200;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(6px)}
+.ld .box{padding:26px 30px;text-align:center;min-width:320px}
+.ld .ring{width:54px;height:54px;margin:0 auto 14px;border-radius:50%;border:3px solid var(--stroke2);border-top-color:var(--acc);animation:spin 1s linear infinite}
+.ld .bar{height:6px;border-radius:3px;background:var(--glass3);overflow:hidden;margin-top:12px}
+.ld .bar i{display:block;height:100%;width:0;background:linear-gradient(90deg,var(--g1),var(--em));transition:width .3s}
+@keyframes spin{to{transform:rotate(360deg)}}
+/* layout */
+.app{max-width:1680px;margin:auto;padding:16px 22px 70px}
+.filters{padding:12px 14px 10px;margin-bottom:8px;position:relative;z-index:40}
+.per{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.lbx{font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;font-weight:700}
+.dr{display:flex;gap:6px;align-items:center;font-size:12px;color:var(--mu)}
+.dr input{background:var(--glass2);border:1px solid var(--stroke);border-radius:9px;padding:5px 8px;color:var(--tx)}
+.fl{display:flex;gap:8px;flex-wrap:wrap;align-items:flex-end}
+.dd{position:relative}
+.dd .lb{font-size:10.5px;color:var(--mu);text-transform:uppercase;letter-spacing:.08em;margin:0 0 4px 2px;font-weight:700}
+.dd>button{width:148px;display:flex;justify-content:space-between;align-items:center;gap:6px;background:var(--glass2);border:1px solid var(--stroke);border-radius:10px;padding:7px 10px;cursor:pointer;font-size:13px;text-align:left}
+.dd>button span{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.dd>button.act{border-color:var(--acc);box-shadow:0 0 0 3px rgba(var(--hm),.18)}
+.pn{display:none;position:absolute;top:calc(100% + 6px);left:0;width:360px;max-width:88vw;z-index:80;padding:10px;background:var(--glass3);border:1px solid var(--stroke2);border-radius:14px;box-shadow:var(--sh);backdrop-filter:blur(22px);-webkit-backdrop-filter:blur(22px)}
+.pn.r{left:auto;right:0}
+.dd.open .pn{display:block;animation:pop .14s ease-out}
+@keyframes pop{from{opacity:0;transform:translateY(-4px)}}
+.pn input{width:100%;background:var(--glass2);border:1px solid var(--stroke);border-radius:9px;padding:7px 10px;outline:none}
+.pn input:focus{border-color:var(--acc)}
+.pn .ac{display:flex;gap:12px;align-items:center;font-size:12px;margin:8px 2px}
+.pn .ac a{color:var(--acc);cursor:pointer;font-weight:600}
+.pn .ac span{margin-left:auto}
+.ls{max-height:300px;overflow:auto}
+.ls label{display:grid;grid-template-columns:16px minmax(0,1fr) auto;gap:10px;align-items:center;padding:6px 8px;border-radius:8px;cursor:pointer;font-size:13px;line-height:1.3}
+.ls label:hover{background:rgba(var(--hm),.1)}
+.ls label span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ls label em{font-style:normal;color:var(--mu);font-size:11.5px;font-variant-numeric:tabular-nums}
+.ls label.z{opacity:.5}.ls label.on{background:rgba(var(--hm),.14)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-top:10px;align-items:center;min-height:24px;font-size:12px}
+.chip{display:inline-flex;gap:6px;align-items:center;background:rgba(var(--hm),.14);border:1px solid rgba(var(--hm),.32);border-radius:999px;padding:2px 4px 2px 10px;max-width:320px}
+.chip b{font-weight:700;color:var(--mu)}.chip span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.chip button{border:0;background:none;cursor:pointer;color:var(--mu);font-size:14px;line-height:1;padding:0 6px}
+.link{border:0;background:none;color:var(--acc);cursor:pointer;font-weight:600;font-size:12px}
+.nav{display:flex;gap:2px;margin:10px 0 16px;overflow-x:auto;position:sticky;top:65px;z-index:30;padding:5px;border-radius:14px;background:var(--glass);border:1px solid var(--stroke);backdrop-filter:blur(16px);-webkit-backdrop-filter:blur(16px);scrollbar-width:thin}
+.nav button{border:0;background:none;padding:8px 13px;font-weight:600;color:var(--mu);cursor:pointer;border-radius:10px;white-space:nowrap;display:inline-flex;gap:6px;align-items:center;font-size:13px}
+.nav button:hover{color:var(--tx);background:rgba(var(--hm),.08)}
+.nav button.on{color:#fff;background:linear-gradient(135deg,var(--g1),var(--g2));box-shadow:0 8px 20px -10px var(--g1)}
+.nav .cnt{font-size:10.5px;background:rgba(0,0,0,.25);border-radius:999px;padding:0 6px}
+.view{animation:vin .4s ease-out}
+@keyframes vin{from{opacity:0;transform:translateY(10px)}}
+.vh{display:flex;align-items:center;gap:12px;margin:0 0 12px;flex-wrap:wrap}
+.vh h2{margin:0;font-size:19px;letter-spacing:-.015em}
+.vh .xr{margin-left:auto;display:flex;gap:8px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,232px),1fr));gap:12px;margin-bottom:14px}
+.k{padding:14px 15px 13px;position:relative;overflow:hidden;cursor:pointer;transition:transform .25s,border-color .25s}
+.k:hover{transform:translateY(-3px);border-color:var(--stroke2)}
+.k::before{content:"";position:absolute;inset:0 0 auto 0;height:2px;background:linear-gradient(90deg,var(--kc,var(--g1)),transparent)}
+.k::after{content:"";position:absolute;top:-60%;left:-30%;width:40%;height:220%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.06),transparent);transform:rotate(20deg);transition:left .8s}
+.k:hover::after{left:120%}
+.k .t{font-size:11px;text-transform:uppercase;letter-spacing:.07em;color:var(--mu);font-weight:700;display:flex;gap:6px;align-items:center;justify-content:space-between}
+.k .t i{font-style:normal;min-width:22px;height:22px;padding:0 4px;border-radius:7px;display:grid;place-items:center;background:color-mix(in srgb,var(--kc,var(--g1)) 20%,transparent);color:var(--kc,var(--acc));font-size:11.5px}
+.k .v{font-size:25px;font-weight:780;margin:6px 0 2px;letter-spacing:-.02em;font-variant-numeric:tabular-nums}
+.k .s{font-size:12px;color:var(--mu);display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.k .st{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px}
+.up{color:var(--pos)}.dn{color:var(--neg)}
+.st.good{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
+.st.bad{background:color-mix(in srgb,var(--neg) 16%,transparent);color:var(--neg)}
+.st.neu{background:var(--glass3);color:var(--mu)}
+.g{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:12px;margin-bottom:12px}
+.c{padding:14px 15px;min-width:0}
+.hd{display:flex;justify-content:space-between;align-items:baseline;gap:10px;margin-bottom:10px;flex-wrap:wrap}
+.hd h3{margin:0;font-size:14.5px}.hd small{color:var(--mu);font-size:11.5px}
+.hd .xr{display:flex;gap:8px;align-items:center;margin-left:auto}
+.w12{grid-column:span 12}.w8{grid-column:span 8}.w7{grid-column:span 7}.w6{grid-column:span 6}.w5{grid-column:span 5}.w4{grid-column:span 4}
+.cv{position:relative;height:300px}.cv.t{height:380px}.cv.s{height:240px}
+.xb{border:1px solid var(--stroke);background:var(--glass2);border-radius:8px;padding:3px 8px;font-size:11.5px;font-weight:600;cursor:pointer;display:inline-flex;gap:5px;align-items:center;color:var(--mu);white-space:nowrap}
+.xb:hover{color:var(--acc);border-color:var(--acc)}
+.note{font-size:12px;color:var(--mu);margin:10px 2px 0}
+.na{border:1px dashed var(--stroke2);border-radius:14px;padding:12px 14px;font-size:12.5px;color:var(--mu);background:rgba(var(--hm),.04)}
+.na b{color:var(--tx)}
+/* priority engine */
+.pe{display:grid;gap:10px;margin-bottom:14px}
+.pi{display:grid;grid-template-columns:110px minmax(0,1.2fr) minmax(0,1.4fr) minmax(0,1fr) minmax(0,1.2fr);gap:14px;padding:13px 15px;align-items:start;border-left:4px solid var(--pc,var(--acc));font-size:12.8px}
+.pi .h{font-weight:700;font-size:13.5px}
+.pi small{display:block;color:var(--mu);font-size:10.5px;text-transform:uppercase;letter-spacing:.07em;font-weight:700;margin-bottom:3px}
+.sv{font-size:10.5px;font-weight:800;padding:3px 9px;border-radius:999px;text-transform:uppercase;letter-spacing:.06em;display:inline-block}
+.sv.Critical{background:color-mix(in srgb,var(--crit) 22%,transparent);color:var(--crit)}
+.sv.High{background:color-mix(in srgb,var(--warn) 20%,transparent);color:var(--warn)}
+.sv.Medium{background:rgba(var(--hm),.18);color:var(--acc)}
+.sv.Low{background:var(--glass3);color:var(--mu)}
+.fx{font-size:9.5px;font-weight:800;color:var(--pos);letter-spacing:.06em}
+.hy{font-size:9.5px;font-weight:800;color:var(--warn);letter-spacing:.06em}
+/* tables */
+.tb{display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin-bottom:10px}
+.tb input[type=search],.tb select{background:var(--glass2);border:1px solid var(--stroke);border-radius:10px;padding:7px 10px;outline:none}
+.tb input[type=search]{min-width:260px;flex:0 1 380px}
+.tw{overflow:auto;max-height:620px;border:1px solid var(--stroke);border-radius:12px}
+table{width:100%;border-collapse:collapse;font-size:12.8px}
+th{position:sticky;top:0;background:var(--glass3);backdrop-filter:blur(12px);color:var(--mu);font-size:10.8px;text-transform:uppercase;letter-spacing:.06em;font-weight:700;text-align:left;padding:9px 10px;white-space:nowrap;z-index:2}
+th[data-k]{cursor:pointer;user-select:none}th[data-k]:hover{color:var(--tx)}th.s{color:var(--acc)}
+td{padding:7px 10px;border-top:1px solid var(--stroke);white-space:nowrap}
+th.n,td.n{text-align:right;font-variant-numeric:tabular-nums}
+td.wr{white-space:normal;min-width:220px}
+tbody tr:hover td{background:rgba(var(--hm),.07)}
+tr.clk{cursor:pointer}
+.bar{height:6px;border-radius:3px;background:linear-gradient(90deg,var(--g1),var(--g2));min-width:2px}
+.pg{display:flex;gap:8px;align-items:center;justify-content:flex-end;margin-top:10px;font-size:12px;color:var(--mu)}
+.hm th{text-transform:none;letter-spacing:0;font-size:11px;white-space:normal;vertical-align:bottom;min-width:80px;max-width:150px;line-height:1.25}
+.hm th:first-child,.hm td:first-child{position:sticky;left:0;min-width:150px;white-space:normal;text-align:left}
+.hm th:first-child{z-index:4}.hm tbody td:first-child{background:var(--glass3);z-index:1}
+.tag{font-size:10.5px;color:var(--mu);background:var(--glass3);border:1px solid var(--stroke);border-radius:5px;padding:0 5px;margin-left:6px}
+.pill{display:inline-block;padding:1px 8px;border-radius:999px;font-size:11px;font-weight:700}
+.pill.hi{background:color-mix(in srgb,var(--neg) 18%,transparent);color:var(--neg)}
+.pill.md{background:color-mix(in srgb,var(--warn) 18%,transparent);color:var(--warn)}
+.pill.ok{background:color-mix(in srgb,var(--pos) 18%,transparent);color:var(--pos)}
+.pill.bl{background:rgba(var(--hm),.16);color:var(--acc)}
+.conf{font-size:10.5px;font-weight:700;padding:1px 7px;border-radius:999px}
+.conf.c1{background:color-mix(in srgb,var(--pos) 16%,transparent);color:var(--pos)}
+.conf.c2{background:color-mix(in srgb,var(--warn) 16%,transparent);color:var(--warn)}
+.conf.c3{background:var(--glass3);color:var(--mu)}
+.code{font-family:var(--mono);font-size:12px}
+.mx{display:grid;grid-template-columns:70px repeat(3,1fr);gap:6px;font-size:12.5px}
+.mx div{padding:12px 10px;border-radius:12px;text-align:center;cursor:pointer;border:1px solid var(--stroke);transition:transform .2s}
+.mx div:hover{transform:scale(1.03)}
+.mx .hd2{background:none;border:0;cursor:default;color:var(--mu);font-weight:700;font-size:11px;text-transform:uppercase;letter-spacing:.06em;padding:6px}
+.mx b{display:block;font-size:18px}
+.tl{position:relative;padding-left:22px}
+.tl::before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:linear-gradient(var(--g1),var(--g2),var(--em))}
+.tl .ev{position:relative;margin-bottom:10px;padding:10px 12px}
+.tl .ev::before{content:"";position:absolute;left:-20px;top:14px;width:10px;height:10px;border-radius:50%;background:var(--ec,var(--acc));box-shadow:0 0 0 4px rgba(var(--hm),.15)}
+/* assistant */
+.fab{position:fixed;right:22px;bottom:22px;z-index:120;width:58px;height:58px;border-radius:18px;border:1px solid rgba(255,255,255,.12);cursor:pointer;color:#fff;background:radial-gradient(circle at 30% 25%,#5b9dff,#3d3fbf 55%,#20123f);box-shadow:0 18px 40px -12px #3d8bff;display:grid;place-items:center;transition:transform .2s}
+.fab:hover{transform:translateY(-3px)}
+.fab .ico{width:26px;height:26px}
+.fab::after{content:"";position:absolute;inset:-4px;border-radius:22px;border:1.5px solid #5b9dff;opacity:.45;animation:pulse 3s ease-out infinite}
+@keyframes pulse{to{inset:-14px;opacity:0}}
+.ai{position:fixed;right:22px;bottom:92px;z-index:121;width:min(440px,calc(100vw - 32px));height:min(660px,calc(100vh - 120px));display:flex;flex-direction:column;background:var(--glass3);border:1px solid var(--stroke2);border-radius:20px;box-shadow:var(--sh);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px);animation:pop .2s ease-out}
+.ai header{display:flex;gap:10px;align-items:center;padding:12px 14px;border-bottom:1px solid var(--stroke)}
+.ai header b{font-size:14px}.ai header small{display:block;font-size:11px;color:var(--mu)}
+.ai header button{margin-left:auto}
+.msgs{flex:1;overflow:auto;padding:12px 14px;display:flex;flex-direction:column;gap:10px}
+.m{max-width:94%;padding:9px 12px;border-radius:14px;font-size:13px;line-height:1.5}
+.m.u{align-self:flex-end;background:linear-gradient(135deg,var(--g1),var(--g2));color:#fff;border-bottom-right-radius:4px}
+.m.b{align-self:flex-start;background:var(--glass2);border:1px solid var(--stroke);border-bottom-left-radius:4px}
+.m.b table{font-size:12px;margin:6px 0}.m.b td,.m.b th{padding:4px 6px}
+.m.b ul{margin:4px 0;padding-left:18px}
+.m .src{font-size:11px;color:var(--mu);margin-top:6px}
+.sug{display:flex;gap:6px;flex-wrap:wrap;padding:0 14px 8px}
+.sug button{border:1px solid var(--stroke2);background:var(--glass2);border-radius:999px;padding:4px 10px;font-size:11.5px;cursor:pointer;color:var(--mu)}
+.sug button:hover{color:var(--acc);border-color:var(--acc)}
+.ai form{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--stroke)}
+.ai form input{flex:1;background:var(--glass2);border:1px solid var(--stroke);border-radius:12px;padding:9px 12px;outline:none}
+.rep-h{display:none}
+@media(max-width:1180px){.w8,.w7,.w6,.w5,.w4{grid-column:span 12}.pi{grid-template-columns:1fr 1fr}}
+@media(max-width:640px){
+ .top-in{padding:10px 16px}.app{padding:12px 16px 90px}.brand p{max-width:80vw}
+ .dd{flex:1 1 calc(50% - 8px)}.dd>button{width:100%}
+ .k .v{font-size:22px}.tb input[type=search]{min-width:0;flex:1 1 100%}
+ .nav{position:static}.btn .lbl{display:none}.pi{grid-template-columns:1fr}
+ #film .br{grid-template-columns:1fr 70px}#film .br i{grid-column:1/-1}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}#intro{display:none}}
+@media print{
+ @page{size:A4 landscape;margin:10mm}
+ body{background:#fff!important;color:#111!important;font-size:11px}
+ :root,:root[data-theme=dark]{--glass:#fff;--glass2:#fff;--glass3:#f2f4f8;--stroke:#d5d9e3;--stroke2:#c2c8d6;--tx:#111;--mu:#555;--sh:none;--hl:transparent}
+ #amb,#intro,#film,.top .ctl,.nav,.filters .fl,.filters .per .seg,.dr,.fab,.ai,.xb,.vh .xr,.tb input,.pg,.link,.chip button{display:none!important}
+ .top{position:static;backdrop-filter:none}.gl{backdrop-filter:none;box-shadow:none}
+ .rep-h{display:block;font-size:11px;margin:0 0 8px}
+ body.pall .view:not([hidden])~.view:not([hidden]){break-before:page}
+ .c,.k,.pi{break-inside:avoid}.tw{max-height:none;overflow:visible}
+ .w8,.w7,.w6,.w5,.w4{grid-column:span 6}
+}
+</style>
+</head>
+<body>
+<canvas id="amb" aria-hidden="true"></canvas>
+
+<div id="intro" aria-hidden="true"><canvas id="intro-c"></canvas>
+ <div class="ti"><div class="eb">Venus Pipes &amp; Tubes · Inventory</div><h2>Stock Intelligence</h2><div class="sb" id="intro-s">Reading the item ledger…</div><div class="nums" id="intro-n"></div></div>
+ <button class="skip" id="intro-x">Skip intro ›</button><div class="bar"></div>
+</div>
+
+<div id="film" hidden><canvas class="bgc" id="film-c"></canvas><div class="stage" id="film-s"></div>
+ <div class="ctrl"><button id="fm-p" title="Previous">‹</button><button id="fm-t" title="Play / pause">❚❚</button><button id="fm-n" title="Next">›</button><div class="pr" id="fm-pr"></div><span class="cap" id="fm-c"></span><button id="fm-x">Close</button></div>
+</div>
+
+<header class="top"><div class="top-in">
+ <div class="brand"><div class="mark"><span>SI</span></div><div><h1>Stock Management Intelligence</h1><p id="sub">Item ledger · VIEW_ITEM_LEDGER_PBI</p></div></div>
+ <div class="ctl">
+  <button class="btn play" id="bplay" title="Play an animated management briefing built from the current filters"><svg class="ico" viewBox="0 0 24 24"><path d="M7 5v14l12-7z"/></svg><span class="lbl">Play briefing</span></button>
+  <div class="seg" id="unit" title="Value unit"><button data-u="1">₹</button><button data-u="1000">K</button><button data-u="100000" class="on">Lakh</button><button data-u="10000000">Cr</button></div>
+  <button class="btn" id="th" title="Switch charcoal / light theme"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3a6 6 0 0 0 9 9 9 9 0 1 1-9-9Z"/></svg><span class="lbl">Theme</span></button>
+  <button class="btn" id="bx" title="Whole report as a formatted Excel workbook (current filters)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="lbl">Excel</span></button>
+  <button class="btn" id="bh" title="Standalone HTML report with the filtered data, same look and working slicers"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3v12m0 0-4-4m4 4 4-4M5 21h14"/></svg><span class="lbl">HTML</span></button>
+  <button class="btn" id="bp" title="Print / save as PDF"><svg class="ico" viewBox="0 0 24 24"><path d="M6 9V3h12v6M6 18H4v-7h16v7h-2M8 14h8v7H8z"/></svg><span class="lbl">PDF</span></button>
+  <label class="btn" id="bu" title="Load a newer ERP export (.xls / .xlsx / .csv)"><svg class="ico" viewBox="0 0 24 24"><path d="M12 21V9m0 0-4 4m4-4 4 4M5 3h14"/></svg><span class="lbl">New data</span><input id="f" type="file" accept=".xlsx,.xls,.csv" hidden></label>
+ </div>
+</div></header>
+
+<div class="ld" id="ld" hidden><div class="box gl"><div class="ring"></div><b id="ld-t">Loading…</b><div class="mut" id="ld-s" style="font-size:12px;margin-top:4px"></div><div class="bar"><i id="ld-b"></i></div></div></div>
+
+<main class="app" id="app">
+ <div class="rep-h" id="rep-h"></div>
+ <section class="filters gl">
+  <div class="per"><span class="lbx">Period</span>
+   <div class="seg" id="per"><button data-p="all">All</button><button data-p="d7">Last 7 days</button><button data-p="d14">Last 14 days</button><button data-p="m1">Last month</button><button data-p="m3">Last 3 months</button><button data-p="m6">Last 6 months</button><button data-p="m12">Last 12 months</button></div>
+   <div class="dr"><span>From</span><input type="date" id="d1"><span>to</span><input type="date" id="d2"></div>
+   <small class="mut" id="per-r"></small>
+  </div>
+  <div class="fl" id="fl"></div>
+  <div class="chips" id="chips"></div>
+ </section>
+
+ <nav class="nav" id="nav">
+  <button data-v="cmd">Command centre</button>
+  <button data-v="cls">ABC · XYZ · FSN</button>
+  <button data-v="con">Consumption</button>
+  <button data-v="pro">Procurement</button>
+  <button data-v="inv">Inventory health</button>
+  <button data-v="trc">Batch trace</button>
+  <button data-v="val">Valuation &amp; anomalies<span class="cnt" id="an-n">0</span></button>
+  <button data-v="fld">Data intelligence</button>
+  <button data-v="data">Transactions<span class="cnt" id="dt-n">0</span></button>
+ </nav>
+
+ <section class="view" id="v-cmd">
+  <div class="vh"><h2>Command centre</h2><small class="mut" id="cmd-sub"></small><div class="xr"><button class="xb" data-x="kpi">⤓ KPIs</button><button class="xb" data-x="pri">⤓ Priorities</button></div></div>
+  <div class="kpis" id="kp"></div>
+  <div class="vh"><h2 style="font-size:16px">Management priority engine</h2><small class="mut">Ranked from the current data · <span class="fx">FACT</span> = from the data · <span class="hy">CHECK</span> = needs confirming</small></div>
+  <div class="pe" id="pe"></div>
+  <div class="g">
+   <div class="c gl w8"><div class="hd"><h3>Daily inflow vs outflow value</h3><small>Receipts (GRN) vs store issues · values only exist on these two flows</small><div class="xr"><button class="xb" data-x="trend">⤓</button></div></div><div class="cv"><canvas id="c-io"></canvas></div></div>
+   <div class="c gl w4"><div class="hd"><h3>Movement mix</h3><small>Lines by transaction type · click to filter</small><div class="xr"><button class="xb" data-x="tn">⤓</button></div></div><div class="cv"><canvas id="c-tn"></canvas></div></div>
+   <div class="c gl w7"><div class="hd"><h3>Material flow (KG)</h3><small>Waterfall: in (+) / out (−) by transaction · internal moves excluded</small><div class="xr"><button class="xb" data-x="flow">⤓</button></div></div><div class="cv"><canvas id="c-flow"></canvas></div></div>
+   <div class="c gl w5"><div class="hd"><h3>Plant flow balance (KG)</h3><small>In − out per plant in the period</small><div class="xr"><button class="xb" data-x="plant">⤓</button></div></div><div class="cv"><canvas id="c-pl"></canvas></div></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-cls" hidden>
+  <div class="vh"><h2>ABC · XYZ · FSN classification</h2><small class="mut">Store items (ISSI) for ABC / XYZ · all outward movements for FSN</small><div class="xr"><button class="xb" data-x="cls">⤓ Item classes</button></div></div>
+  <div class="kpis" id="kp-c"></div>
+  <div class="g">
+   <div class="c gl w5"><div class="hd"><h3>ABC × XYZ matrix</h3><small>Items · value · click a cell to list them</small></div><div id="mx"></div><p class="note">A = top 70% of consumption value, B = next 20%, C = last 10%. X = steady weekly demand (CV ≤ 0.5), Y = variable (≤ 1.0), Z = erratic. Weekly buckets.</p></div>
+   <div class="c gl w7"><div class="hd"><h3>ABC Pareto curve</h3><small>Cumulative share of consumption value by item rank</small></div><div class="cv"><canvas id="c-par"></canvas></div></div>
+   <div class="c gl w5"><div class="hd"><h3>FSN movement class</h3><small>Share of days with outward movement</small></div><div class="cv s"><canvas id="c-fsn"></canvas></div><p class="note">F = moved out on ≥ 25% of days, S = moved but less often, N = came in during the period but never went out. Needs a stock balance to judge truly dead stock.</p></div>
+   <div class="c gl w7"><div class="hd"><h3>Class summary</h3></div><div id="t-cls-s"></div></div>
+  </div>
+  <div class="c gl"><div class="hd"><h3>Item classification</h3><small id="cls-f"></small></div><div class="tb"><input type="search" id="cls-q" placeholder="Search item, group, class…"><span id="cls-x"></span></div><div id="t-cls"></div></div>
+ </section>
+
+ <section class="view" id="v-con" hidden>
+  <div class="vh"><h2>Consumption intelligence</h2><small class="mut">Store issues (ISSI, valued) and issues to WIP (ISSW, KG)</small><div class="xr"><button class="xb" data-x="sec:con">⤓ Export tab</button></div></div>
+  <div class="kpis" id="kp-n"></div>
+  <div class="g">
+   <div class="c gl w8"><div class="hd"><h3>Consumption trend &amp; 30-day forecast</h3><small>Daily store issue value · robust trend · shaded band = ±1 standard error</small><div class="xr"><button class="xb" data-x="fc">⤓</button></div></div><div class="cv"><canvas id="c-fc"></canvas></div><p class="note" id="fc-n"></p></div>
+   <div class="c gl w4"><div class="hd"><h3>Weekday pattern</h3><small>Average issue value per weekday</small></div><div class="cv"><canvas id="c-wd"></canvas></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Department Pareto</h3><small>Click to filter</small><div class="xr"><button class="xb" data-x="d:DP:iss">⤓</button></div></div><div class="cv"><canvas id="c-dp"></canvas></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Equipment consumption</h3><small>Top 15 · click to filter</small><div class="xr"><button class="xb" data-x="d:EQ:iss">⤓</button></div></div><div class="cv"><canvas id="c-eq"></canvas></div></div>
+  </div>
+  <div class="c gl" style="margin-bottom:12px"><div class="hd"><h3>Cost centre × item group</h3><small>Store issue value · click a cell to filter</small><div class="xr"><button class="xb" data-x="hm:cc">⤓</button></div></div><div id="t-hm"></div></div>
+  <div class="c gl"><div class="hd"><h3>Consumption velocity</h3><small>Quantity per day on days in the period · abnormal = latest week ≥ 2× the weekly average</small><div class="xr"><button class="xb" data-x="vel">⤓</button></div></div><div class="tb"><input type="search" id="vel-q" placeholder="Search item…"></div><div id="t-vel"></div></div>
+ </section>
+
+ <section class="view" id="v-pro" hidden>
+  <div class="vh"><h2>Procurement intelligence</h2><small class="mut">Goods receipts (GRNI) · supplier names are not in this view</small><div class="xr"><button class="xb" data-x="sec:pro">⤓ Export tab</button></div></div>
+  <div class="kpis" id="kp-p"></div>
+  <div class="g">
+   <div class="c gl w7"><div class="hd"><h3>Purchase price variation</h3><small>Items bought more than once · unit rate = VALRECD ÷ QTYRECD</small><div class="xr"><button class="xb" data-x="ppv">⤓</button></div></div><div id="t-ppv"></div></div>
+   <div class="c gl w5"><div class="hd"><h3>GRN rate vs party rate</h3><small>RATE vs PARTYRATE on the same line</small><div class="xr"><button class="xb" data-x="prt">⤓</button></div></div><div class="cv s"><canvas id="c-prt"></canvas></div><div id="t-prt"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Procurement frequency</h3><small>Items received on 3+ separate GRNs · consolidation candidates</small><div class="xr"><button class="xb" data-x="freq">⤓</button></div></div><div id="t-freq"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Inspection compliance</h3><small>Days from GRN date to QC inspection (INSPECTEDDATE)</small><div class="xr"><button class="xb" data-x="insp">⤓</button></div></div><div class="cv s"><canvas id="c-insp"></canvas></div><div id="t-insp"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>PO &amp; indent traceability</h3><small>Document links carried on each GRN line</small><div class="xr"><button class="xb" data-x="trace">⤓</button></div></div><div id="t-trc"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Receipt → issue conversion</h3><small>Items both received and issued in the period</small><div class="xr"><button class="xb" data-x="r2i">⤓</button></div></div><div id="t-r2i"></div></div>
+  </div>
+ </section>
+
+ <section class="view" id="v-inv" hidden>
+  <div class="vh"><h2>Inventory health</h2><small class="mut">Built from movements only — this view has no opening or closing stock</small><div class="xr"><button class="xb" data-x="sec:inv">⤓ Export tab</button></div></div>
+  <div class="kpis" id="kp-i"></div>
+  <div class="g">
+   <div class="c gl w6"><div class="hd"><h3>Received, not moved out</h3><small>Items with inward movement but no outward movement in the period · high-value exposure first</small><div class="xr"><button class="xb" data-x="nm">⤓</button></div></div><div id="t-nm"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Net drawdown (shortage watch)</h3><small>Items where outward qty exceeded inward qty in the period</small><div class="xr"><button class="xb" data-x="dd">⤓</button></div></div><div id="t-dd"></div></div>
+   <div class="c gl w7"><div class="hd"><h3>Godown imbalance</h3><small>Net KG per godown · largest build-ups and drains</small><div class="xr"><button class="xb" data-x="gd">⤓</button></div></div><div class="cv t"><canvas id="c-gd"></canvas></div></div>
+   <div class="c gl w5"><div class="hd"><h3>High-value concentration</h3><small>Top items by inward value (GRN + transfers in)</small><div class="xr"><button class="xb" data-x="hv">⤓</button></div></div><div class="cv t"><canvas id="c-hv"></canvas></div></div>
+  </div>
+  <div class="c gl"><div class="hd"><h3>Analyses that need more data</h3><small>Asked for, but not possible from this view — nothing has been estimated</small></div><div id="t-na"></div></div>
+ </section>
+
+ <section class="view" id="v-trc" hidden>
+  <div class="vh"><h2>Batch-level traceability</h2><small class="mut">Every line carries BATCHNO · follow a batch from receipt to production to sale</small><div class="xr"><button class="xb" data-x="bat">⤓ Batch summary</button></div></div>
+  <div class="kpis" id="kp-t"></div>
+  <div class="g">
+   <div class="c gl w5"><div class="hd"><h3>Batch journeys</h3><small>Transaction paths seen per batch · click to list</small></div><div id="t-bp"></div></div>
+   <div class="c gl w7"><div class="hd"><h3>Trace a batch</h3><small>Type a batch number, item or voucher</small></div><div class="tb"><input type="search" id="bt-q" placeholder="Batch number (e.g. part of it)…" list="bt-l"><datalist id="bt-l"></datalist></div><div id="bt-r"></div></div>
+  </div>
+  <div class="c gl"><div class="hd"><h3>Batches</h3><small id="bt-f"></small></div><div id="t-bat"></div></div>
+ </section>
+
+ <section class="view" id="v-val" hidden>
+  <div class="vh"><h2>Valuation reconciliation &amp; anomalies</h2><small class="mut">Checks run on the filtered lines · "View" opens the lines</small><div class="xr"><button class="xb" data-x="an">⤓ Anomalies</button><button class="xb" data-x="rec">⤓ Reconciliation</button></div></div>
+  <div class="kpis" id="kp-v"></div>
+  <div class="c gl" style="margin-bottom:12px"><div class="hd"><h3>Reconciliation</h3><small>Do the value fields add up?</small></div><div id="t-rec"></div></div>
+  <div class="g">
+   <div class="c gl w6"><div class="hd"><h3>Store issue rate inconsistency</h3><small>Same item issued at > 10% rate spread</small><div class="xr"><button class="xb" data-x="rv">⤓</button></div></div><div id="t-rv"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>Abnormal line quantities</h3><small>Lines ≥ 4× the item's median line quantity (items with ≥ 5 lines)</small><div class="xr"><button class="xb" data-x="out">⤓</button></div></div><div id="t-out"></div></div>
+  </div>
+  <div class="c gl"><div class="hd"><h3>Anomaly &amp; data-quality checks</h3></div><div id="t-an"></div></div>
+ </section>
+
+ <section class="view" id="v-fld" hidden>
+  <div class="vh"><h2>Data intelligence</h2><small class="mut">What every field is, what it is worth, and what was decoded</small><div class="xr"><button class="xb" data-x="docs">⤓ Excel</button></div></div>
+  <div class="c gl" style="margin-bottom:12px"><div class="hd"><h3>Transaction-code mapping</h3><small>TCODE × TNATURE lines · used to classify every movement</small></div><div id="t-map"></div></div>
+  <div class="g">
+   <div class="c gl w6"><div class="hd"><h3>Quantity types</h3><small>Physical vs alternate vs billed vs valuation quantity</small></div><div id="t-qty"></div></div>
+   <div class="c gl w6"><div class="hd"><h3>AFIELD1–18 decoded</h3><small>From line-level ratios to taxable value and how the amounts add up</small></div><div id="t-af"></div></div>
+  </div>
+  <div class="c gl" style="margin-bottom:12px"><div class="hd"><h3>KPI definitions &amp; source columns</h3></div><div id="t-kd"></div></div>
+  <div class="c gl"><div class="hd"><h3>All fields</h3><small>Category, analytical value and, where none, why</small></div><div class="tb"><input type="search" id="fd-q" placeholder="Search field…"><select id="fd-v"><option value="">All values</option><option>High</option><option>Medium</option><option>Low</option><option>None</option></select></div><div id="t-fld"></div></div>
+ </section>
+
+ <section class="view" id="v-data" hidden>
+  <div class="vh"><h2>Transactions</h2><small class="mut" id="dt-s"></small><div class="xr"><button class="xb" data-x="data">⤓ Excel (filtered lines)</button></div></div>
+  <div class="c gl"><div class="tb"><input type="search" id="dt-q" placeholder="Search voucher, item, batch, godown, department…"><span class="mut" id="dt-c" style="font-size:12px"></span><span id="dt-x"></span></div><div id="t-dt"></div></div>
+ </section>
+</main>
+
+<button class="fab" id="fab" title="Ask the stock assistant"><svg class="ico" viewBox="0 0 24 24"><path d="M12 3c4.97 0 9 3.58 9 8s-4.03 8-9 8c-1.1 0-2.15-.17-3.12-.49L4 20l1.3-3.9A7.6 7.6 0 0 1 3 11c0-4.42 4.03-8 9-8Z"/><path d="M8.5 11h.01M12 11h.01M15.5 11h.01"/></svg></button>
+<section class="ai" id="ai" hidden>
+ <header><div class="mark" style="width:32px;height:32px;border-radius:10px"><span style="font-size:11px">AI</span></div><div><b>Stock assistant</b><small>Answers from the filtered data only · offline</small></div><button class="btn sm" id="ai-x">Close</button></header>
+ <div class="msgs" id="msgs"></div><div class="sug" id="sug"></div>
+ <form id="ai-f" autocomplete="off"><input id="ai-q" placeholder="Ask about KPIs, classes, batches, anomalies…"><button class="btn pri sm">Ask</button></form>
+</section>
+<script>
+'use strict';
+/* =====================================================================
+   Stock Management Intelligence · Venus Pipes
+   Single-file dashboard for ERP view VIEW_ITEM_LEDGER_PBI.
+   Sections: core (load, model, filters) · views · insights · assistant · exports
+   ===================================================================== */
+const $=s=>document.querySelector(s),$$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const MON=['Jan','Feb','Mar','Apr','May','Jun','Jul','Aug','Sep','Oct','Nov','Dec'],MONU=MON.map(m=>m.toUpperCase());
+const SUF={1:'',1000:' K',100000:' L',10000000:' Cr'},UN={1:'Rupees',1000:'Thousand',100000:'Lakhs',10000000:'Crore'};
+const PRISTINE=document.documentElement.outerHTML; // page as shipped, used for the HTML report download
+
+/* ---------- reference data ---------- */
+// Transaction types. conf: 1 = confirmed by fields, 2 = inferred from data pattern (verify with ERP team)
+const TNM={
+ GRNI:{l:'Goods receipt (GRN)',d:'Material received from a supplier against a purchase order.',dir:'in',conf:1,why:'Has party amount (CRAMT), tax, purchase order, indent and QC inspection fields.'},
+ SALE:{l:'Sales dispatch',d:'Material invoiced and dispatched to a customer.',dir:'out',conf:1,why:'Has taxable value (TAX_ONAMOUNT), invoice amount (DRAMT) and GST fields; TCODE = S.'},
+ ISSI:{l:'Store issue to department',d:'Stores items issued to a department / cost centre / equipment.',dir:'out',conf:1,why:'Every line has department, cost centre, plant and equipment, and an issue value.'},
+ ISSW:{l:'Issue to WIP / production',d:'Raw material or semi-finished stock issued to the shop floor.',dir:'out',conf:2,why:'Mother hollows and coils issued by production departments with no value; same lots reappear as PROD receipts.'},
+ PROD:{l:'Production receipt',d:'Output booked from production into stock.',dir:'in',conf:2,why:'FLAG = I, production godowns, receipts of FG / semi-finished items.'},
+ REJP:{l:'Rejection receipt',d:'Rejected production booked into rejection / rework godowns.',dir:'in',conf:2,why:'All lines in QA&QC, godowns named …REJ / …REW.'},
+ RETI:{l:'Return to store',d:'Material returned to store, mostly scrap and cut ends.',dir:'in',conf:2,why:'84% of lines are scrap items (ITEM_NATURE = SC) into scrap godowns.'},
+ M2M:{l:'Godown-to-godown move',d:'Same item moved between godowns (one line out, one line in).',dir:'both',conf:2,why:'Lines come in equal out/in pairs on the same voucher.'},
+ O2O:{l:'Other internal transfer',d:'Internal transfer with equal in and out quantity.',dir:'both',conf:3,why:'144 lines, quantity in = quantity out. Exact ERP meaning not confirmed.'},
+ ISTI:{l:'Inter-unit stock transfer',d:'Transfer between divisions (DIV_CODE → OTHER_DIV_CODE).',dir:'both',conf:1,why:'OTHER_DIV_CODE filled; each transfer has an issue and a receipt line of equal value.'},
+ ADJI:{l:'Stock adjustment',d:'Quantity corrections booked in or out.',dir:'both',conf:2,why:'Small in/out quantities on FG and scrap items, TCODE = Q.'},
+ SRET:{l:'Sales return',d:'Material returned by a customer.',dir:'in',conf:2,why:'7 lines, FG items received under TCODE P.'},
+ CNTI:{l:'CNTI (not identified)',d:'Rare transaction type.',dir:'out',conf:3,why:'Only a couple of lines; meaning not confirmed.'}
+};
+const tnl=k=>TNM[k]?TNM[k].l:k;
+const NATM={FG:'Finished goods',RM:'Raw material',SM:'Semi-finished',SI:'Stores items',SC:'Scrap',TG:'Trading / accessories',WA:'Wastage'};
+// Godown master (code → [name, plant, department]) · same master as the Stock MIS dashboard
+const GDM=/*@@GDM@@*/{};
+const gdn=c=>GDM[c]?GDM[c][0]:'';
+
+/* ---------- dimensions (all slicers are multi-select) ---------- */
+const DIMS=[['DIV','Division'],['TN','Transaction'],['NAT','Item nature'],['IG','Item group'],['GR','Grade'],['DP','Department'],['PL','Plant'],['GD','Godown'],['CC','Cost centre'],['EQ','Equipment'],['CLS','Item class'],['UM','Unit'],['IT','Item']];
+const LBL=Object.fromEntries(DIMS);
+const F={DIV:'div',TN:'tn',NAT:'nat',IG:'ig',GR:'gr',DP:'dp',PL:'pl',GD:'gd',CC:'cc',EQ:'eq',CLS:'cls',UM:'um',IT:'ic'};
+function dv(k,v){if(v==null)return '';if(k==='TN')return tnl(v)+' ('+v+')';if(k==='NAT')return (NATM[v]||v)+(NATM[v]?' ('+v+')':'');if(k==='GD'){const n=gdn(v);return n?v+' · '+n:v}if(k==='IT'){const n=S.NM[v];return n?n+' ['+v+']':v}return v}
+
+/* ---------- state ---------- */
+const S={all:[],rows:[],prev:[],sel:{},unit:1e5,view:'cmd',file:'',d1:null,d2:null,dmin:null,dmax:null,per:'all',sort:{},page:{},charts:{},NM:{},M:null,P:null,cols:[],fill:{},nraw:0,gen:null};
+DIMS.forEach(([k])=>S.sel[k]=new Set());
+
+/* ---------- formatting ---------- */
+const fv=v=>{const d=S.unit==1?0:2,a=Math.abs(v)/S.unit;return (v<0&&a>=.005?'−':'')+'₹'+a.toLocaleString('en-IN',{minimumFractionDigits:d,maximumFractionDigits:d})+SUF[S.unit]};
+const fn=(v,d=0)=>(+v||0).toLocaleString('en-IN',{maximumFractionDigits:d});
+const fmt=v=>(+v||0).toLocaleString('en-IN',{minimumFractionDigits:2,maximumFractionDigits:2});
+const fmtMT=kg=>fmt(kg/1000)+' MT';
+const pc=(a,b,d=1)=>b?(a/b*100).toFixed(d)+'%':'–';
+const trunc=(s,n)=>{s=String(s);return s.length>n?s.slice(0,n-1)+'…':s};
+// dates are Excel serial day numbers (local calendar), so filtering is integer compare
+const s2d=s=>new Date(Math.round((s-25569)*864e5)+new Date().getTimezoneOffset()*6e4);
+const d2s=d=>Math.round((Date.UTC(d.getFullYear(),d.getMonth(),d.getDate())-Date.UTC(1899,11,30))/864e5);
+const fd=s=>{const d=s2d(s);return String(d.getDate()).padStart(2,'0')+'-'+MON[d.getMonth()]+'-'+String(d.getFullYear()).slice(2)};
+const iso=s=>{const d=s2d(s);return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')};
+function num(x){if(typeof x==='number')return isFinite(x)?x:0;const n=parseFloat(String(x==null?'':x).replace(/[,₹\s]/g,''));return isNaN(n)?0:n}
+function pDate(v){
+ if(typeof v==='number')return v>20000&&v<80000?Math.floor(v):null;
+ if(v instanceof Date)return isNaN(v)?null:d2s(v);
+ const s=String(v==null?'':v).trim();if(!s)return null;
+ let m=s.match(/^(\d{4})[-\/.](\d{1,2})[-\/.](\d{1,2})/);if(m)return d2s(new Date(+m[1],+m[2]-1,+m[3]));
+ m=s.match(/^(\d{1,2})[-\/. ]([A-Za-z]{3,9}|\d{1,2})[-\/., ]+(\d{2,4})/);
+ if(m){const mo=/\d/.test(m[2])?+m[2]-1:MONU.indexOf(m[2].slice(0,3).toUpperCase());let y=+m[3];if(y<100)y+=2000;if(mo<0||mo>11)return null;return d2s(new Date(y,mo,+m[1]))}
+ if(/^\d{5}(\.\d+)?$/.test(s))return Math.floor(+s);return null;
+}
+
+/* ---------- loading ---------- */
+function busy(t,s,p){$('#ld').hidden=!t;if(t){$('#ld-t').textContent=t;$('#ld-s').textContent=s||'';$('#ld-b').style.width=(p||0)+'%'}}
+const tick=()=>new Promise(r=>setTimeout(r,30));
+async function load(file){
+ if(!file)return;busy('Reading '+file.name+'…','Large ERP files take 10–40 seconds',8);await tick();
+ try{
+  const buf=await file.arrayBuffer();busy('Parsing workbook…',(buf.byteLength/1048576).toFixed(1)+' MB',25);await tick();
+  const csv=/\.csv$/i.test(file.name);
+  const wb=XLSX.read(buf,{type:'array',dense:true,raw:csv,cellDates:false,cellFormula:false,cellHTML:false,cellText:false});
+  busy('Reading rows…','',55);await tick();
+  const ws=wb.Sheets[wb.SheetNames[0]],A=XLSX.utils.sheet_to_json(ws,{header:1,raw:true,defval:null,blankrows:false});
+  if(A.length<2)throw new Error('No rows found in the first sheet.');
+  busy('Building the model…',(A.length-1).toLocaleString('en-IN')+' lines',75);await tick();
+  const rows=fromMatrix(A);
+  if(!rows.length)throw new Error('No usable lines. Check that the file is the item ledger export (needs VRDATE and TNATURE).');
+  busy('Drawing dashboard…','',92);await tick();
+  start(rows,file.name);
+ }catch(e){console.error(e);alert('Could not read the file: '+e.message)}finally{busy(false)}
+}
+function fromMatrix(A){
+ const H=A[0].map(h=>String(h==null?'':h).trim().toUpperCase().replace(/[\s.]+/g,'_')),ix={};H.forEach((h,i)=>{if(!(h in ix))ix[h]=i});
+ S.cols=H;S.fill={};S.nraw=A.length-1;const cnt=new Array(H.length).fill(0);
+ const need=['VRDATE','TNATURE'];for(const n of need)if(!(n in ix))throw new Error('Column '+n+' not found.');
+ const g=(r,k)=>{const i=ix[k];return i==null?null:r[i]};
+ const s=(r,k)=>{const v=g(r,k);return v==null||v===''?'':String(v).trim()};
+ const out=[];
+ for(let a=1;a<A.length;a++){const r=A[a];if(!r)continue;
+  for(let i=0;i<H.length;i++){const v=r[i];if(v!=null&&v!=='')cnt[i]++}
+  const t=pDate(g(r,'VRDATE'));if(t==null)continue;
+  out.push(mkRow({t,tc:s(r,'TCODE'),tn:s(r,'TNATURE'),vr:s(r,'VRNO'),sl:num(g(r,'SLNO')),div:s(r,'DIV_CODE'),odiv:s(r,'OTHER_DIV_CODE'),ic:s(r,'ITEM_CODE'),inm:s(r,'ITEM_NAME'),gr:s(r,'OLDITEM_CODE'),um:s(r,'UM'),
+   cc:s(r,'COST_CODE'),dp:s(r,'DEPT_CODE'),plc:s(r,'PLANT_CODE'),eq:s(r,'EQPT_CODE'),gd:s(r,'GODOWN_CODE'),bt:s(r,'BATCHNO'),ig:s(r,'ITEM_GROUP_NAME')||s(r,'ITEM_GROUP'),nat:s(r,'ITEM_NATURE'),cls:s(r,'ITEM_CLASS'),
+   qr:num(g(r,'QTYRECD')),qi:num(g(r,'QTYISSUED')),pq:g(r,'PARTYQTY'),vrc:num(g(r,'VALRECD')),vis:num(g(r,'VALISSUED')),dr:num(g(r,'DRAMT')),cr:num(g(r,'CRAMT')),tx:num(g(r,'TAX_ONAMOUNT')),ta:num(g(r,'TAX_AMOUNT')),rt:num(g(r,'RATE')),
+   rm:s(r,'REMARK').replace(/\s+/g,' '),ord:s(r,'ORDER_VRNO'),ins:s(r,'INSPECTEDBY'),mk:s(r,'MAKE_CODE'),
+   ind:s(r,'INDENT_VRNO'),qb:g(r,'QTYBILLED'),rq:g(r,'REACHEDQTY'),aqr:num(g(r,'AQTYRECD')),aqi:num(g(r,'AQTYISSUED')),aum:s(r,'AUM'),nqr:num(g(r,'NQTYRECD')),nqi:num(g(r,'NQTYISSUED')),q4:num(g(r,'QTY4')),
+   prt:num(g(r,'PARTYRATE')),trt:num(g(r,'TAX_RATE')),idt:num(g(r,'INSPECTEDDATE'))||null,vdt:num(g(r,'VALUATION_DATE'))||null,st:s(r,'STOCK_TYPE'),
+   af:(()=>{const a=[];let any=0;for(let i=1;i<=18;i++){const v=num(g(r,'AFIELD'+i));a.push(v);if(v)any=1}return any?a:0})()}));
+ }
+ H.forEach((h,i)=>S.fill[h]=S.nraw?cnt[i]/S.nraw:0);
+ return out;
+}
+// derive line-level measures once; documented in the KPI tab
+function mkRow(o){
+ const B='(blank)';['div','gr','um','cc','dp','eq','gd','ig','nat','cls','tn'].forEach(k=>{if(!o[k])o[k]=B});
+ o.pq=o.pq==null||o.pq===''?null:num(o.pq);
+ ['qb','rq'].forEach(k=>{o[k]=o[k]==null||o[k]===''?null:num(o[k])});
+ if(/^(n\.?\s*d\.?|stock|na|n\/a|nil|-+|0)$/i.test(o.bt||''))o.bt0=o.bt,o.bt='';
+ o.pl=o.plc||(GDM[o.gd]&&GDM[o.gd][1])||B;o.plsrc=o.plc?1:(GDM[o.gd]?2:0);
+ o.kg=o.um==='KG';
+ const tn=o.tn;
+ // value that represents the line in reports
+ o.v=tn==='SALE'?o.tx:tn==='GRNI'?o.vrc:tn==='ISSI'?o.vis:tn==='ISTI'?(o.vis||o.vrc):(o.vrc||o.vis);
+ o._s=(o.vr+' '+o.ic+' '+o.inm+' '+o.gd+' '+gdn(o.gd)+' '+o.dp+' '+o.cc+' '+o.eq+' '+o.gr+' '+o.rm+' '+o.bt).toLowerCase();
+ return o;
+}
+
+/* ---------- filters ---------- */
+function passDims(r,skip){for(const [k] of DIMS){if(k===skip)continue;const s=S.sel[k];if(s.size&&!s.has(r[F[k]]))return false}return true}
+function inDate(r){return (S.d1==null||r.t>=S.d1)&&(S.d2==null||r.t<=S.d2)}
+function prevWin(){if(S.d1==null||S.d2==null)return null;const n=S.d2-S.d1+1;return [S.d1-n,S.d1-1]}
+function setPeriod(p){
+ S.per=p;const mx=S.dmax,mn=S.dmin;
+ if(p==='all'){S.d1=mn;S.d2=mx}
+ else if(p[0]==='d'){const n=+p.slice(1);S.d1=Math.max(mn,mx-n+1);S.d2=mx}
+ else{const n=+p.slice(1),d=s2d(mx),lo=new Date(d.getFullYear(),d.getMonth()-(n-1),1);S.d1=Math.max(mn,d2s(lo));S.d2=mx}
+ $('#d1').value=iso(S.d1);$('#d2').value=iso(S.d2);render();
+}
+function perLabel(){
+ $$('#per button').forEach(b=>b.classList.toggle('on',b.dataset.p===S.per));
+ const n=S.d2-S.d1+1,pw=prevWin();
+ let t=fd(S.d1)+' → '+fd(S.d2)+' · '+n+' day'+(n>1?'s':'');
+ if(pw){const has=S.all.some(r=>r.t>=pw[0]&&r.t<=pw[1]);t+=has?' · compared with '+fd(pw[0])+' → '+fd(pw[1]):' · no earlier data in file to compare'}
+ $('#per-r').textContent=t;
+}
+/* ---------- slicers: multi-select, searchable, cascading ---------- */
+function closeAll(){$$('.dd.open').forEach(d=>d.classList.remove('open'))}
+document.addEventListener('click',e=>{if(!e.target.closest('.dd'))closeAll()});
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closeAll()});
+function buildSlicers(){
+ const box=$('#fl');box.innerHTML='';
+ DIMS.forEach(([k,l])=>{
+  const d=document.createElement('div');d.className='dd';d.dataset.k=k;
+  d.innerHTML=`<div class="lb">${l}</div><button type="button"><span>All</span><svg class="ico" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></svg></button>
+  <div class="pn"><input type="search" placeholder="Search ${l.toLowerCase()}…"><div class="ac"><a data-a="all">Select all shown</a><a data-a="clr">Clear</a><span class="mut" data-c></span></div><div class="ls"></div></div>`;
+  const btn=d.querySelector('button'),inp=d.querySelector('input'),ls=d.querySelector('.ls');
+  btn.onclick=()=>{const o=d.classList.contains('open');closeAll();if(!o){d.querySelector('.pn').classList.toggle('r',d.getBoundingClientRect().left+380>innerWidth);d._top=new Set(S.sel[k]);d.classList.add('open');inp.value='';drawList(d);ls.scrollTop=0;inp.focus()}};
+  inp.oninput=()=>drawList(d);
+  ls.onchange=e=>{const v=e.target.value;e.target.checked?S.sel[k].add(v):S.sel[k].delete(v);render();const st=ls.scrollTop;drawList(d);ls.scrollTop=st};
+  d.querySelector('[data-a=all]').onclick=()=>{(d._vis||[]).forEach(v=>S.sel[k].add(v));drawList(d);render()};
+  d.querySelector('[data-a=clr]').onclick=()=>{S.sel[k].clear();drawList(d);render()};
+  box.appendChild(d);
+ });
+ const rb=document.createElement('button');rb.className='btn';rb.textContent='Reset filters';rb.style.marginLeft='auto';
+ rb.onclick=()=>{DIMS.forEach(([k])=>S.sel[k].clear());setPeriod('all')};box.appendChild(rb);
+}
+function drawList(d){
+ const k=d.dataset.k,fk=F[k],q=d.querySelector('input').value.toLowerCase(),m=new Map();
+ for(const r of S.all)if(inDate(r)&&passDims(r,k))m.set(r[fk],(m.get(r[fk])||0)+1);
+ S.sel[k].forEach(v=>{if(!m.has(v))m.set(v,0)});
+ let o=[...m.entries()].sort((a,b)=>b[1]-a[1]);
+ o=o.filter(([v])=>dv(k,v).toLowerCase().includes(q));const tp=d._top||new Set;o=[...o.filter(x=>tp.has(x[0])),...o.filter(x=>!tp.has(x[0]))];d._vis=o.map(x=>x[0]);
+ d.querySelector('.ls').innerHTML=o.slice(0,500).map(([v,n])=>`<label class="${n?'':'z'}${S.sel[k].has(v)?' on':''}" title="${esc(dv(k,v))}"><input type="checkbox" value="${esc(v)}"${S.sel[k].has(v)?' checked':''}><span>${esc(dv(k,v))}</span><em>${fn(n)} lines</em></label>`).join('')||'<div class="mut" style="padding:8px">No match</div>';
+ d.querySelector('[data-c]').textContent=o.length+' option'+(o.length==1?'':'s')+(o.length>500?' · first 500, search to narrow':'');
+}
+function labels(){$$('#fl .dd').forEach(d=>{const k=d.dataset.k,s=S.sel[k],b=d.querySelector('button');b.firstElementChild.textContent=s.size?(s.size==1?dv(k,[...s][0]):s.size+' selected'):'All';b.classList.toggle('act',s.size>0)})}
+function chips(){
+ const a=[];DIMS.forEach(([k,l])=>S.sel[k].forEach(v=>a.push(`<span class="chip" title="${esc(l+': '+dv(k,v))}"><b>${l}</b><span>${esc(dv(k,v))}</span><button data-k="${k}" data-v="${esc(v)}" aria-label="Remove">×</button></span>`)));
+ $('#chips').innerHTML=a.length?a.join('')+'<button class="link" data-clr>Clear all</button>':'<span class="mut">No slicers applied — all lines in the period. Click any bar, slice or row to filter.</span>';
+}
+$('#chips').onclick=e=>{const b=e.target.closest('button');if(!b)return;if(b.hasAttribute('data-clr'))DIMS.forEach(([k])=>S.sel[k].clear());else S.sel[b.dataset.k].delete(b.dataset.v);render()};
+function toggleSel(k,v){if(!S.sel[k]||v==null)return;S.sel[k].has(v)?S.sel[k].delete(v):S.sel[k].add(v);render()}
+const fltText=()=>{const a=DIMS.filter(([k])=>S.sel[k].size).map(([k,l])=>l+': '+[...S.sel[k]].map(v=>dv(k,v)).join(', '));return 'Period '+fd(S.d1)+' to '+fd(S.d2)+(a.length?' | '+a.join(' | '):' | no slicers')};
+
+/* ---------- grouping helper ---------- */
+function grp(R,key,val){const m=new Map();for(const r of R){const k=typeof key==='function'?key(r):r[key];let x=m.get(k);if(!x){x={k,v:0,n:0,q:0,kg:0,o:{}};m.set(k,x)}x.n++;val(x,r)}return [...m.values()]}
+const by=(R,tn)=>R.filter(r=>r.tn===tn);
+/* ---------- charts ---------- */
+function TC(){const cs=getComputedStyle(document.documentElement),g=n=>cs.getPropertyValue(n).trim();
+ return {mu:g('--mu'),line:g('--stroke'),tx:g('--tx'),a:g('--acc'),b:g('--acc2'),c:g('--acc3'),pos:g('--pos'),neg:g('--neg'),warn:g('--warn'),
+  pal:[g('--acc'),g('--acc2'),g('--acc3'),'#f59e0b','#f472b6','#38bdf8','#a3e635','#fb923c','#818cf8','#94a3b8']}}
+function chartDefaults(){if(!window.Chart)return;const c=TC();Chart.defaults.color=c.mu;Chart.defaults.borderColor=c.line;Chart.defaults.font.family=getComputedStyle(document.body).fontFamily;Chart.defaults.font.size=11.5;
+ Chart.defaults.plugins.tooltip.backgroundColor='rgba(10,16,32,.92)';Chart.defaults.plugins.tooltip.padding=10;Chart.defaults.plugins.tooltip.cornerRadius=10;Chart.defaults.plugins.legend.labels.usePointStyle=true;Chart.defaults.plugins.legend.labels.boxWidth=8}
+function mk(id,cfg){if(S.charts[id])S.charts[id].destroy();const el=document.getElementById(id);if(!el||!window.Chart)return;cfg.options=Object.assign({responsive:true,maintainAspectRatio:false,animation:{duration:matchMedia('(prefers-reduced-motion:reduce)').matches?0:600}},cfg.options||{});S.charts[id]=new Chart(el,cfg)}
+const axV={ticks:{callback:v=>(v/S.unit).toLocaleString('en-IN',{maximumFractionDigits:1})},title:{display:true,text:()=>UN[S.unit]}};
+const axMT={ticks:{callback:v=>(v/1000).toLocaleString('en-IN',{maximumFractionDigits:1})},title:{display:true,text:'MT'}};
+function barH(id,list,o){const c=TC();list=list.slice(0,o.top||12);
+ mk(id,{type:'bar',data:{labels:list.map(x=>trunc(o.lab?o.lab(x.k):x.k,32)),datasets:[{data:list.map(x=>o.val(x)),backgroundColor:o.color||c.a,borderRadius:6,maxBarThickness:22}]},
+  options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{title:t=>o.lab?o.lab(list[t[0].dataIndex].k):list[t[0].dataIndex].k,label:t=>' '+o.fmt(t.raw)+(o.extra?' · '+o.extra(list[t.dataIndex]):'')}}},
+   scales:{x:o.mt?axMT:axV,y:{grid:{display:false}}},onClick:(e,a)=>{if(a.length&&o.dim)toggleSel(o.dim,list[a[0].index].k)}}})}
+function donut(id,list,o){const c=TC(),top=list.slice(0,7),rest=list.slice(7).reduce((s,x)=>s+o.val(x),0),L=[...top];if(rest>0)L.push({k:'Others',_o:1,v:rest});
+ mk(id,{type:'doughnut',data:{labels:L.map(x=>trunc(o.lab?o.lab(x.k):x.k,26)),datasets:[{data:L.map(x=>x._o?x.v:o.val(x)),backgroundColor:c.pal,borderWidth:0,hoverOffset:8}]},
+  options:{cutout:'62%',plugins:{legend:{position:'bottom'},tooltip:{callbacks:{label:t=>{const T=t.dataset.data.reduce((a,b)=>a+b,0);return ' '+o.fmt(t.raw)+' · '+pc(t.raw,T)}}}},onClick:(e,a)=>{if(a.length&&o.dim&&!L[a[0].index]._o)toggleSel(o.dim,L[a[0].index].k)}}})}
+// time buckets: days for short ranges, months for longer, quarters beyond two years
+function bucket(){const n=S.d2-S.d1+1;return n<=62?'d':n<=731?'m':'q'}
+function bkey(t,b){if(b==='d')return t;const d=s2d(t);return b==='m'?d.getFullYear()*100+d.getMonth()+1:d.getFullYear()*10+Math.floor(d.getMonth()/3)+1}
+function blab(k,b){if(b==='d')return fd(k).slice(0,6);if(b==='m')return MON[k%100-1]+'-'+String(Math.floor(k/100)).slice(2);return 'Q'+(k%10)+' '+Math.floor(k/10)}
+function series(R,b,fns){const keys=[];if(b==='d')for(let t=S.d1;t<=S.d2;t++)keys.push(t);else{const s=new Set;for(let t=S.d1;t<=S.d2;t++)s.add(bkey(t,b));keys.push(...s)}
+ const ix=new Map(keys.map((k,i)=>[k,i])),out=fns.map(()=>new Array(keys.length).fill(0));
+ for(const r of R){const i=ix.get(bkey(r.t,b));if(i==null)continue;fns.forEach((f,j)=>{out[j][i]+=f(r)})}return {keys,labels:keys.map(k=>blab(k,b)),out}}
+function dayClick(keys,b){return (e,a)=>{if(!a.length||b!=='d')return;const t=keys[a[0].index];S.per='';S.d1=t;S.d2=t;$('#d1').value=iso(t);$('#d2').value=iso(t);render()}}
+
+/* ---------- tables: sortable, paged, optional totals and click-to-filter ---------- */
+function tbl(id,cols,rows,o={}){
+ const el=document.getElementById(id);if(!el)return;const st=S.sort[id]||o.sort||{};let R=rows.slice();
+ if(st.k){const c=cols.find(x=>x.k===st.k);if(c){const g=c.sv||(r=>r[c.k]);R.sort((a,b)=>{const x=g(a),y=g(b);return (typeof x==='number'&&typeof y==='number'?x-y:String(x).localeCompare(String(y)))*(st.d||-1)})}}
+ const ps=o.ps||25,pg=Math.min(S.page[id]||0,Math.max(0,Math.ceil(R.length/ps)-1)),P=o.all?R:R.slice(pg*ps,pg*ps+ps);
+ const mx=o.bar?Math.max(...R.map(r=>Math.abs(r[o.bar])||0),1):0;
+ let h='<div class="tw"><table><thead><tr>'+cols.map(c=>`<th data-k="${c.k}" class="${c.n?'n':''}${st.k===c.k?' s':''}">${esc(c.h)}${st.k===c.k?(st.d>0?' ▲':' ▼'):''}</th>`).join('')+(o.bar?'<th></th>':'')+'</tr></thead><tbody>';
+ h+=P.map((r,i)=>`<tr class="${o.click?'clk':''}" data-i="${R.indexOf(r)}">`+cols.map(c=>`<td class="${c.n?'n':''}${c.wr?' wr':''}">${c.f?c.f(r):esc(r[c.k])}</td>`).join('')+(o.bar?`<td style="width:130px"><div class="bar" style="width:${Math.abs(r[o.bar]||0)/mx*100}%"></div></td>`:'')+'</tr>').join('')||`<tr><td colspan="${cols.length+1}" class="mut">No lines for the current filters.</td></tr>`;
+ h+='</tbody>';if(o.total)h+='<tfoot><tr>'+cols.map((c,i)=>`<td class="${c.n?'n':''}">${o.total[c.k]!=null?(c.f&&o.totalFmt!==false?c.f(o.total):esc(o.total[c.k])):''}</td>`).join('')+(o.bar?'<td></td>':'')+'</tr></tfoot>';
+ h+='</table></div>';
+ if(!o.all&&R.length>ps)h+=`<div class="pg"><span>${fn(pg*ps+1)}–${fn(Math.min(R.length,pg*ps+ps))} of ${fn(R.length)}</span><button class="btn sm" data-p="-1"${pg?'':' disabled'}>‹ Prev</button><button class="btn sm" data-p="1"${pg*ps+ps<R.length?'':' disabled'}>Next ›</button></div>`;
+ el.innerHTML=h;
+ el.querySelectorAll('th[data-k]').forEach(th=>th.onclick=()=>{const k=th.dataset.k;S.sort[id]={k,d:st.k===k?-(st.d||-1):-1};tbl(id,cols,rows,o)});
+ el.querySelectorAll('.pg button').forEach(b=>b.onclick=()=>{S.page[id]=pg+ +b.dataset.p;tbl(id,cols,rows,o)});
+ if(o.click)el.querySelectorAll('tbody tr[data-i]').forEach(tr=>tr.onclick=()=>o.click(R[+tr.dataset.i]));
+}
+// heat map table: rows × columns, coloured by share of the largest cell
+function heat(id,R,rk,ck,val,o){
+ const rows=grp(R,rk,(x,r)=>x.v+=val(r)).sort((a,b)=>b.v-a.v).slice(0,o.nr||15),cols=grp(R,ck,(x,r)=>x.v+=val(r)).sort((a,b)=>b.v-a.v).slice(0,o.nc||10);
+ const rs=new Set(rows.map(x=>x.k)),cs=new Set(cols.map(x=>x.k)),M={};let mx=0;
+ for(const r of R){const a=typeof rk==='function'?rk(r):r[rk],b=typeof ck==='function'?ck(r):r[ck];if(!rs.has(a)||!cs.has(b))continue;const k=a+'\u0001'+b;M[k]=(M[k]||0)+val(r)}
+ Object.values(M).forEach(v=>mx=Math.max(mx,v));const hm=getComputedStyle(document.documentElement).getPropertyValue('--hm').trim();
+ S.hm=S.hm||{};S.hm[id]={rows,cols,M,o};
+ let h='<div class="tw hm"><table><thead><tr><th>'+esc(o.rl+' \\ '+o.cl)+'</th>'+cols.map(c=>`<th class="n" title="${esc(o.cf?o.cf(c.k):c.k)}">${esc(trunc(o.cf?o.cf(c.k):c.k,22))}</th>`).join('')+'<th class="n">Total</th></tr></thead><tbody>';
+ h+=rows.map(r=>'<tr><td title="'+esc(o.rf?o.rf(r.k):r.k)+'">'+esc(trunc(o.rf?o.rf(r.k):r.k,30))+'</td>'+cols.map(c=>{const v=M[r.k+'\u0001'+c.k]||0,a=mx?v/mx:0;return `<td class="n clk" data-r="${esc(r.k)}" data-c="${esc(c.k)}" style="background:rgba(${hm},${(a*.75).toFixed(3)});cursor:pointer" title="${esc((o.rf?o.rf(r.k):r.k)+' × '+(o.cf?o.cf(c.k):c.k)+': '+o.fmt(v))}">${v?o.fmt(v,1):'<span class="mut">·</span>'}</td>`}).join('')+`<td class="n"><b>${o.fmt(r.v,1)}</b></td></tr>`).join('');
+ h+='</tbody></table></div><p class="note">Top '+rows.length+' × top '+cols.length+' by value. Darker = larger.</p>';
+ const el=document.getElementById(id);el.innerHTML=h;
+ el.querySelectorAll('td[data-r]').forEach(td=>td.onclick=()=>{if(o.rd)S.sel[o.rd].add(td.dataset.r);if(o.cd)S.sel[o.cd].add(td.dataset.c);render()});
+}
+const vS=v=>fv(v),vK=(v,short)=>short?(v/1000).toLocaleString('en-IN',{maximumFractionDigits:1}):fmtMT(v);
+const vSh=(v,short)=>short?(v/S.unit).toLocaleString('en-IN',{maximumFractionDigits:1}):fv(v);
+/* =====================================================================
+   Analytics engine. Everything is computed from S.rows (current filters
+   and period), memoised per render in S.A.
+   ===================================================================== */
+const OUT_TN=new Set(['ISSI','ISSW','SALE','CNTI']),IN_TN=new Set(['GRNI','PROD','RETI','REJP','SRET']);
+const isOut=r=>OUT_TN.has(r.tn)||(r.tn==='ISTI'&&r.qi>0),isIn=r=>IN_TN.has(r.tn)||(r.tn==='ISTI'&&r.qr>0);
+const days=()=>S.d2-S.d1+1;
+function A(k){S.A=S.A||{};if(!(k in S.A))S.A[k]=AN[k]();return S.A[k]}
+const median=a=>{if(!a.length)return 0;const b=[...a].sort((x,y)=>x-y),m=b.length>>1;return b.length%2?b[m]:(b[m-1]+b[m])/2};
+const AN={
+ // ABC on store-issue value, XYZ on demand variability, both per item
+ abc(){
+  const R=S.rows.filter(r=>r.tn==='ISSI'),D=days(),useW=D>21,nb=useW?Math.ceil(D/7):D,m=new Map;
+  for(const r of R){let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,ig:r.ig,um:r.um,v:0,q:0,n:0,b:new Array(nb).fill(0),dp:new Map};m.set(r.ic,x)}x.v+=r.vis;x.q+=r.qi;x.n++;x.b[Math.min(nb-1,Math.floor((r.t-S.d1)/(useW?7:1)))]+=r.qi;x.dp.set(r.dp,(x.dp.get(r.dp)||0)+r.vis)}
+  const L=[...m.values()].sort((a,b)=>b.v-a.v),T=L.reduce((s,x)=>s+x.v,0)||1;let c=0;
+  for(const x of L){x.sh=x.v/T;x.abc=c<.7?'A':c<.9?'B':'C';c+=x.sh;x.cum=c;const mu=x.b.reduce((s,v)=>s+v,0)/nb,sd=Math.sqrt(x.b.reduce((s,v)=>s+(v-mu)*(v-mu),0)/nb);x.cv=mu?sd/mu:0;x.xyz=x.cv<=.5?'X':x.cv<=1?'Y':'Z';x.dpt=[...x.dp.entries()].sort((a,b)=>b[1]-a[1])[0][0];delete x.dp}
+  return {L,T,bucket:useW?'week':'day',nb};
+ },
+ // FSN on all physical outward movements
+ fsn(){
+  const D=days(),m=new Map;
+  for(const r of S.rows){const o=isOut(r),i=isIn(r);if(!o&&!i)continue;let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,ig:r.ig,um:r.um,od:new Set,qo:0,qi:0,vi:0,vo:0};m.set(r.ic,x)}
+   if(o){x.od.add(r.t);x.qo+=r.qi;x.vo+=r.vis||r.tx||0}if(i){x.qi+=r.qr;x.vi+=r.vrc||0}}
+  const L=[...m.values()].map(x=>{x.dsh=x.od.size/D;x.days=x.od.size;x.fsn=x.days===0?'N':x.dsh>=.25?'F':'S';delete x.od;return x});
+  return {L,D};
+ },
+ vel(){
+  const R=S.rows.filter(r=>r.tn==='ISSI'||r.tn==='ISSW'),D=days(),m=new Map,last=S.d2-6;
+  for(const r of R){let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,um:r.um,ig:r.ig,q:0,v:0,n:0,ql:0,qp:0,dp:new Map,wk:new Set};m.set(r.ic,x)}x.q+=r.qi;x.v+=r.vis;x.n++;if(r.t>=last)x.ql+=r.qi;else{x.qp+=r.qi;x.wk.add(Math.floor((last-1-r.t)/7))}x.dp.set(r.dp,(x.dp.get(r.dp)||0)+r.qi)}
+  const pw=Math.max(0,(D-7)/7);
+  return [...m.values()].map(x=>{x.pd=x.q/D;x.pw=pw?x.qp/pw:0;x.ratio=x.pw?x.ql/x.pw:null;x.pwk=x.wk.size;x.ab=D>=14&&x.pw>0&&x.pwk>=2&&x.ql>=2*x.pw&&x.n>=5;delete x.wk;x.dpt=[...x.dp.entries()].sort((a,b)=>b[1]-a[1])[0][0];delete x.dp;return x}).sort((a,b)=>b.v-a.v||b.q-a.q);
+ },
+ fc(){
+  const D=days(),y=new Array(D).fill(0);for(const r of S.rows)if(r.tn==='ISSI')y[r.t-S.d1]+=r.vis;
+  if(D<14)return {y,ok:false};
+  const n=D,xs=[...Array(n).keys()],mx=(n-1)/2,my=y.reduce((s,v)=>s+v,0)/n;let sxy=0,sxx=0;xs.forEach(i=>{sxy+=(i-mx)*(y[i]-my);sxx+=(i-mx)*(i-mx)});
+  const sl=[];for(let i=0;i<n;i++)for(let j=i+1;j<n;j++)sl.push((y[j]-y[i])/(j-i));const b=median(sl),a=my-b*mx,fit=xs.map(i=>a+b*i),res=y.map((v,i)=>v-fit[i]),se=Math.sqrt(res.reduce((s,v)=>s+v*v,0)/Math.max(1,n-2)),sst=y.reduce((s,v)=>s+(v-my)*(v-my),0),r2=sst?1-res.reduce((s,v)=>s+v*v,0)/sst:0;
+  const fut=[...Array(30).keys()].map(i=>Math.max(0,a+b*(n+i)));
+  return {y,fit,fut,se,b,a,r2,ok:true,tot30:fut.reduce((s,v)=>s+v,0),avg:my};
+ },
+ wd(){const s=new Array(7).fill(0),c=new Array(7).fill(0);for(let t=S.d1;t<=S.d2;t++)c[s2d(t).getDay()]++;for(const r of S.rows)if(r.tn==='ISSI')s[s2d(r.t).getDay()]+=r.vis;return [1,2,3,4,5,6,0].map(d=>({d,l:['Sun','Mon','Tue','Wed','Thu','Fri','Sat'][d],v:c[d]?s[d]/c[d]:0}))},
+ ppv(){
+  const m=new Map;for(const r of S.rows){if(r.tn!=='GRNI'||!(r.qr>0)||!(r.vrc>0))continue;let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,um:r.um,ig:r.ig,L:[],v:0,q:0};m.set(r.ic,x)}x.L.push([r.t,r.vrc/r.qr,r.qr,r.vr]);x.v+=r.vrc;x.q+=r.qr}
+  return [...m.values()].filter(x=>x.L.length>1).map(x=>{x.L.sort((a,b)=>a[0]-b[0]);const rs=x.L.map(l=>l[1]);x.n=x.L.length;x.mn=Math.min(...rs);x.mx=Math.max(...rs);x.avg=x.v/x.q;x.first=rs[0];x.last=rs[rs.length-1];x.chg=x.first?(x.last-x.first)/x.first:0;x.sp=x.mn?x.mx/x.mn-1:0;x.ex=x.L.reduce((s,l)=>s+(l[1]-x.mn)*l[2],0);x.unit=x.mx>5*x.mn;delete x.L;return x}).sort((a,b)=>(a.unit-b.unit)||b.ex-a.ex);
+ },
+ prt(){const L=S.rows.filter(r=>r.tn==='GRNI'&&r.prt>0&&r.rt>0).map(r=>({...r,d:(r.rt-r.prt)/r.prt,unit:r.rt>5*r.prt||r.prt>5*r.rt}));const off=L.filter(x=>Math.abs(x.d)>.01),ok=off.filter(x=>!x.unit);return {L,off,unit:off.filter(x=>x.unit),ex:ok.reduce((s,x)=>s+(x.rt-x.prt)*x.qr,0)}},
+ freq(){const m=new Map;for(const r of S.rows){if(r.tn!=='GRNI')continue;let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,ig:r.ig,um:r.um,g:new Set,d:new Set,v:0,q:0};m.set(r.ic,x)}x.g.add(r.vr);x.d.add(r.t);x.v+=r.vrc;x.q+=r.qr}
+  return [...m.values()].map(x=>({k:x.k,inm:x.inm,ig:x.ig,um:x.um,n:x.g.size,dd:x.d.size,v:x.v,q:x.q,avg:x.v/x.g.size})).filter(x=>x.n>=3).sort((a,b)=>b.n-a.n||b.v-a.v)},
+ insp(){const G=S.rows.filter(r=>r.tn==='GRNI'),B=[['Same day',0,0],['1 day',1,1],['2 days',2,2],['3 days',3,3],['4–7 days',4,7],['> 7 days',8,1e9]].map(([l,a,b])=>({l,a,b,n:0,v:0}));let none=0,late=0,lagS=0,ni=0;const lateL=[];
+  for(const r of G){if(!r.idt){none++;continue}const lag=Math.max(0,Math.floor(r.idt)-r.t);ni++;lagS+=lag;const b=B.find(x=>lag>=x.a&&lag<=x.b);b.n++;b.v+=r.vrc;if(lag>3){late++;lateL.push({...r,lag})}}
+  const ig=grp(G.filter(r=>r.idt),'ig',(x,r)=>{x.q+=Math.max(0,Math.floor(r.idt)-r.t)}).map(x=>({k:x.k,n:x.n,avg:x.q/x.n})).sort((a,b)=>b.avg-a.avg);
+  return {B,none,late,n:G.length,ni,avg:ni?lagS/ni:0,ok:ni?(ni-late)/ni:null,lateL:lateL.sort((a,b)=>b.lag-a.lag),ig}},
+ trace(){const G=S.rows.filter(r=>r.tn==='GRNI'),po=new Map;let wo=0,wi=0;for(const r of G){if(r.ord){po.set(r.ord,(po.get(r.ord)||new Set).add(r.vr))}else wo++;if(!r.ind)wi++}
+  const multi=[...po.values()].filter(s=>s.size>1).length;return {n:G.length,wo,wi,po:po.size,multi,ind:new Set(G.filter(r=>r.ind).map(r=>r.ind)).size,noInd:G.filter(r=>!r.ind)}},
+ r2i(){const m=new Map;for(const r of S.rows){const g=r.tn==='GRNI',i=r.tn==='ISSI'||r.tn==='ISSW';if(!g&&!i)continue;let x=m.get(r.ic);if(!x){x={k:r.ic,inm:r.inm,um:r.um,qr:0,qi:0,fr:null,fi:null};m.set(r.ic,x)}
+  if(g){x.qr+=r.qr;if(x.fr==null||r.t<x.fr)x.fr=r.t}else{x.qi+=r.qi;if(x.fi==null||r.t<x.fi)x.fi=r.t}}
+  const L=[...m.values()].filter(x=>x.qr>0&&x.qi>0).map(x=>({...x,ratio:x.qi/x.qr,lag:x.fi>=x.fr?x.fi-x.fr:null}));return L.sort((a,b)=>b.qr-a.qr)},
+ nm(){return A('fsn').L.filter(x=>x.fsn==='N'&&x.qi>0).sort((a,b)=>b.vi-a.vi||b.qi-a.qi)},
+ dd(){const rate=new Map;for(const r of S.rows){if((r.tn==='ISSI'&&r.qi>0&&r.vis>0)||(r.tn==='GRNI'&&r.qr>0&&r.vrc>0)){const x=rate.get(r.ic)||[0,0];x[0]+=r.tn==='ISSI'?r.vis:r.vrc;x[1]+=r.tn==='ISSI'?r.qi:r.qr;rate.set(r.ic,x)}}
+  return A('fsn').L.filter(x=>x.qo>x.qi&&x.qo>0).map(x=>{const rr=rate.get(x.k);x.net=x.qi-x.qo;x.rate=rr&&rr[1]?rr[0]/rr[1]:null;x.nv=x.rate!=null?x.net*x.rate:null;return x}).sort((a,b)=>(a.nv??0)-(b.nv??0)||a.net-b.net)},
+ gd(){return grp(S.rows,'gd',(x,r)=>{if(r.kg){x.kg+=r.qr;x.o.o=(x.o.o||0)+r.qi}}).map(x=>({k:x.k,nm:gdn(x.k)||'(not in master)',pl:GDM[x.k]?GDM[x.k][1]:'',dp:GDM[x.k]?GDM[x.k][2]:'',i:x.kg,o:x.o.o||0,net:x.kg-(x.o.o||0),n:x.n})).sort((a,b)=>Math.abs(b.net)-Math.abs(a.net))},
+ pl(){return grp(S.rows,'pl',(x,r)=>{if(r.kg){x.kg+=r.qr;x.o.o=(x.o.o||0)+r.qi}}).map(x=>({k:x.k,i:x.kg,o:x.o.o||0,net:x.kg-(x.o.o||0),n:x.n})).sort((a,b)=>b.i+b.o-a.i-a.o)},
+ hv(){return grp(S.rows.filter(r=>r.tn==='GRNI'||(r.tn==='ISTI'&&r.qr>0)),'ic',(x,r)=>{x.v+=r.vrc;x.inm=r.inm}).sort((a,b)=>b.v-a.v)},
+ bat(){const m=new Map,ORD=['GRNI','ISTI','M2M','O2O','ISSW','PROD','REJP','RETI','ISSI','ADJI','SALE','SRET','CNTI'];
+  for(const r of S.rows){if(!r.bt)continue;let x=m.get(r.bt);if(!x){x={k:r.bt,n:0,tn:new Set,it:new Set,f:r.t,l:r.t,kin:0,kout:0,ic:r.ic,inm:r.inm};m.set(r.bt,x)}x.n++;x.tn.add(r.tn);x.it.add(r.ic);if(r.t<x.f)x.f=r.t;if(r.t>x.l)x.l=r.t;if(r.kg){x.kin+=r.qr;x.kout+=r.qi}}
+  const L=[...m.values()].map(x=>{const p=[...x.tn].sort((a,b)=>ORD.indexOf(a)-ORD.indexOf(b));return {k:x.k,n:x.n,path:p.join(' → '),steps:p.length,items:x.it.size,f:x.f,l:x.l,span:x.l-x.f,kin:x.kin,kout:x.kout,inm:x.inm,ic:x.ic,sold:x.tn.has('SALE')}}).sort((a,b)=>b.n-a.n);
+  const P=grp(L,'path',(x,b)=>x.v+=b.n).map(x=>({k:x.k,b:x.n,lines:x.v})).sort((a,b)=>b.b-a.b);return {L,P}},
+ rv(){return rateVar(S.rows.filter(r=>r.tn==='ISSI'),.1)},
+ out(){const m=new Map;for(const r of S.rows){const q=r.qr||r.qi;if(!(q>0)||r.tn==='M2M'||r.tn==='O2O')continue;const k=r.ic+'|'+r.tn;let a=m.get(k);if(!a){a=[];m.set(k,a)}a.push(r)}
+  const L=[];for(const a of m.values()){if(a.length<5)continue;const md=median(a.map(r=>r.qr||r.qi));if(!md)continue;for(const r of a){const q=r.qr||r.qi;if(q>=4*md)L.push({...r,q,md,x:q/md})}}return L.sort((a,b)=>b.x-a.x)},
+ rec(){
+  const R=S.rows,sumA=r=>r.af?r.af.reduce((s,v)=>s+v,0):0,af=(r,i)=>r.af?r.af[i-1]:0,C=[];
+  const add=(id,n,d,L,f,dv,src)=>{let n1=0,n2=0,v=0;const bad=new Set;for(const r of L){n1++;if(f(r)){n2++;v+=Math.abs(dv(r));bad.add(r)}}C.push({id,n,d,chk:n1,bad:n2,v,ok:n1?1-n2/n1:null,src,f:r=>bad.has(r)})};
+  const G=R.filter(r=>r.tn==='GRNI'),SA=R.filter(r=>r.tn==='SALE'),I=R.filter(r=>r.tn==='ISSI'&&r.qi>0);
+  add('g1','GRN party amount = sum of AFIELD1–18','CRAMT against the charge-head break-up.',G,r=>Math.abs(r.cr-sumA(r))>1,r=>r.cr-sumA(r),'CRAMT, AFIELD1–18');
+  add('g2','GRN stock value = basic + loaded charges','VALRECD against AFIELD1 + 3 + 4 + 5 + 13 (non-tax heads).',G,r=>Math.abs(r.vrc-(af(r,1)+af(r,3)+af(r,4)+af(r,5)+af(r,13)))>Math.max(1,r.vrc*.005),r=>r.vrc-(af(r,1)+af(r,3)+af(r,4)+af(r,5)+af(r,13)),'VALRECD, AFIELD1/3/4/5/13');
+  add('g3','GRN valuation rate = line rate','VALRECD ÷ QTYRECD within 2% of RATE.',G.filter(r=>r.qr>0&&r.rt>0),r=>Math.abs(r.vrc/r.qr/r.rt-1)>.02,r=>r.vrc-r.rt*r.qr,'VALRECD, QTYRECD, RATE');
+  add('g4','GRN rate = party (PO) rate','RATE within 1% of PARTYRATE.',G.filter(r=>r.prt>0&&r.rt>0),r=>Math.abs(r.rt/r.prt-1)>.01,r=>(r.rt-r.prt)*r.qr,'RATE, PARTYRATE, QTYRECD');
+  add('g5','GRN quantity = billed quantity','QTYRECD against QTYBILLED.',G.filter(r=>r.qb!=null),r=>Math.abs(r.qr-r.qb)>1e-6,r=>0,'QTYRECD, QTYBILLED');
+  add('s1','Sales invoice amount = sum of AFIELD1–18','DRAMT against the charge-head break-up.',SA,r=>Math.abs(r.dr-sumA(r))>1,r=>r.dr-sumA(r),'DRAMT, AFIELD1–18');
+  add('s2','Sales taxable value = AFIELD1–6','TAX_ONAMOUNT against basic + discount + charges.',SA,r=>Math.abs(r.tx-(af(r,1)+af(r,2)+af(r,3)+af(r,4)+af(r,5)+af(r,6)))>1,r=>r.tx-(af(r,1)+af(r,2)+af(r,3)+af(r,4)+af(r,5)+af(r,6)),'TAX_ONAMOUNT, AFIELD1–6');
+  add('i1','Store issue valuation vs issue rate (information)','VALISSUED against RATE × QTYISSUED. Differences are expected under weighted-average costing, so they are not counted as breaks.',I.filter(r=>r.dr>0),r=>Math.abs(r.vis/r.dr-1)>.02,r=>r.vis-r.dr,'VALISSUED, RATE, QTYISSUED');C[C.length-1].info=1;
+  // quantity balance of paired transfers per voucher
+  const pair=(tn)=>{const m=new Map;for(const r of R)if(r.tn===tn){const x=m.get(r.vr)||[0,0,[]];x[0]+=r.qr;x[1]+=r.qi;x[2].push(r);m.set(r.vr,x)}return m};
+  for(const [tn,nm] of [['M2M','Godown moves balance per voucher'],['ISTI','Inter-unit transfers balance per voucher']]){const m=pair(tn),bad=new Set;let v=0,n=0;for(const [k,x] of m){n++;if(Math.abs(x[0]-x[1])>1e-3){bad.add(k);v+=Math.abs(x[0]-x[1])}}C.push({id:tn,n:nm,d:'Σ QTYRECD = Σ QTYISSUED on each '+tn+' voucher.',chk:n,bad:bad.size,v:0,qd:v,ok:n?1-bad.size/n:null,src:'QTYRECD, QTYISSUED, VRNO',f:r=>r.tn===tn&&bad.has(r.vr),unit:'vouchers'})}
+  return C;
+ },
+ an(){
+  const R=S.rows,ok=new Set(A('out').map(o=>o.vr+'|'+o.sl+'|'+o.ic+'|'+o.tn)),rvs=new Set(A('rv').map(x=>x.k)),seen=new Set,dups=new Set;for(const r of R){const k=r.tc+'|'+r.vr+'|'+r.sl+'|'+r.ic+'|'+r.gd+'|'+r.qr+'|'+r.qi;if(seen.has(k))dups.add(k);else seen.add(k)}
+  const vl=r=>r.vdt?Math.floor(r.vdt)-r.t:null,ppvU=new Set(A('ppv').filter(x=>x.unit).map(x=>x.k));
+  const L=[
+   {id:'dup',n:'Possible duplicate lines',d:'Same voucher, line, item, godown and quantity more than once.',sev:'Critical',f:r=>dups.has(r.tc+'|'+r.vr+'|'+r.sl+'|'+r.ic+'|'+r.gd+'|'+r.qr+'|'+r.qi),src:'VRNO, SLNO, ITEM_CODE, GODOWN_CODE, QTY'},
+   {id:'out',n:'Abnormal line quantity',d:'Line quantity ≥ 4× the item median for that transaction type.',sev:'High',f:r=>ok.has(r.vr+'|'+r.sl+'|'+r.ic+'|'+r.tn),src:'QTYRECD / QTYISSUED'},
+   {id:'pq',n:'GRN quantity differs from challan',d:'QTYRECD ≠ PARTYQTY (short or excess supply).',sev:'High',f:r=>r.tn==='GRNI'&&r.pq!=null&&Math.abs(r.pq-r.qr)>1e-6,src:'QTYRECD, PARTYQTY'},
+   {id:'prt',n:'GRN rate differs from party rate',d:'RATE more than 1% away from PARTYRATE.',sev:'High',f:r=>r.tn==='GRNI'&&r.prt>0&&r.rt>0&&Math.abs(r.rt/r.prt-1)>.01,src:'RATE, PARTYRATE'},
+   {id:'insp',n:'Late QC inspection',d:'Inspected more than 3 days after the GRN date.',sev:'Medium',f:r=>r.tn==='GRNI'&&r.idt&&Math.floor(r.idt)-r.t>3,src:'VRDATE, INSPECTEDDATE'},
+   {id:'noin',n:'GRN not inspected',d:'INSPECTEDDATE blank on a goods receipt.',sev:'Medium',f:r=>r.tn==='GRNI'&&!r.idt,src:'INSPECTEDDATE'},
+   {id:'noind',n:'GRN without indent',d:'INDENT_VRNO blank — purchase not traceable to a requisition.',sev:'Medium',f:r=>r.tn==='GRNI'&&!r.ind,src:'INDENT_VRNO'},
+   {id:'rv',n:'Item issued at inconsistent rates',d:'Same item issued at > 10% rate spread.',sev:'Medium',f:r=>r.tn==='ISSI'&&rvs.has(r.ic),src:'VALISSUED, QTYISSUED'},
+   {id:'vlag',n:'Issues valued late',d:'Valued more than 15 days after the transaction date.',sev:'Medium',f:r=>{const l=vl(r);return l!=null&&l>15},src:'VRDATE, VALUATION_DATE'},
+   {id:'adj',n:'Manual stock adjustments',d:'ADJI lines (quantity corrections).',sev:'Medium',f:r=>r.tn==='ADJI',src:'TNATURE = ADJI'},
+   {id:'i0',n:'Store issue with zero value',d:'ISSI with VALISSUED = 0.',sev:'Low',f:r=>r.tn==='ISSI'&&!r.vis,src:'VALISSUED'},
+   {id:'cons',n:'Consignment / customer stock movements',d:'STOCK_TYPE = C (not company-owned stock).',sev:'Low',f:r=>r.st==='C',src:'STOCK_TYPE'},
+   {id:'nob',n:'No real batch number',d:'BATCHNO is a placeholder (N.D., STOCK) or blank — the line cannot be traced.',sev:'Low',f:r=>!r.bt,src:'BATCHNO'},
+   {id:'ppvu',n:'GRN unit-rate outlier (possible unit / rate error)',d:'Item bought at rates more than 5× apart, or RATE more than 5× PARTYRATE.',sev:'High',f:r=>r.tn==='GRNI'&&(ppvU.has(r.ic)||(r.prt>0&&r.rt>0&&(r.rt>5*r.prt||r.prt>5*r.rt))),src:'VALRECD, QTYRECD, RATE, PARTYRATE'},
+   {id:'gdm',n:'Godown not in godown master',d:'Name and plant cannot be looked up.',sev:'Low',f:r=>!GDM[r.gd],src:'GODOWN_CODE'}
+  ];
+  for(const x of L){let n=0,v=0;for(const r of R)if(x.f(r)){n++;v+=Math.abs(r.v||0)}x.lines=n;x.val=v;x.pct=R.length?n/R.length:0}
+  return L.sort((a,b)=>SEVO[a.sev]-SEVO[b.sev]||b.lines-a.lines);
+ },
+ meas(){return measure(S.rows)}
+};
+const SEVO={Critical:0,High:1,Medium:2,Low:3};
+function rateVar(R,th){
+ const m={};for(const r of R){if(!(r.qi>0)||!(r.vis>0))continue;const rate=r.vis/r.qi;let x=m[r.ic];if(!x)x=m[r.ic]={k:r.ic,inm:r.inm,um:r.um,mn:Infinity,mx:0,q:0,v:0,n:0,ex:0,L:[]};if(rate<x.mn)x.mn=rate;if(rate>x.mx)x.mx=rate;x.q+=r.qi;x.v+=r.vis;x.n++;x.L.push([rate,r.qi])}
+ return Object.values(m).filter(x=>x.n>1&&x.mx>x.mn*(1+th)).map(x=>{x.ex=x.L.reduce((s,[rt,q])=>s+(rt-x.mn)*q,0);x.sp=x.mx/x.mn-1;x.avg=x.v/x.q;delete x.L;return x}).sort((a,b)=>b.ex-a.ex);
+}
+function measure(R){
+ const m={lines:R.length,items:new Set,vch:new Set,iss:0,issL:0,grn:0,grnL:0,wip:0,outIt:new Set,bat:new Set,kin:0,kout:0};
+ for(const r of R){m.items.add(r.ic);m.vch.add(r.tc+'|'+r.vr);if(r.bt)m.bat.add(r.bt);if(r.tn==='ISSI'){m.iss+=r.vis;m.issL++}if(r.tn==='GRNI'){m.grn+=r.vrc;m.grnL++}if(r.tn==='ISSW'&&r.kg)m.wip+=r.qi;if(isOut(r))m.outIt.add(r.ic);if(r.kg&&r.tn!=='M2M'&&r.tn!=='O2O'){m.kin+=r.qr;m.kout+=r.qi}}
+ return m;
+}
+// dominant department of a set of lines — shown as "responsible" only when ≥ 80% of the value/lines sit in one department
+function domDept(L,w=r=>1){const m=new Map;let T=0;for(const r of L){const x=w(r);T+=x;m.set(r.dp,(m.get(r.dp)||0)+x)}const b=[...m.entries()].sort((a,b)=>b[1]-a[1])[0];return b&&T&&b[1]/T>=.8&&b[0]!=='(blank)'?b[0]:null}
+
+/* ---------- KPI catalogue (formula + source columns) ---------- */
+const KPIS=[
+ {id:'iss',n:'Store consumption',ic:'⬆',c:'var(--g2)',f:'v',b:null,view:'con',g:()=>A('meas').iss,fx:'Σ VALISSUED where TNATURE = ISSI',src:'VALISSUED, TNATURE',why:'Value of stores items issued to departments.'},
+ {id:'grn',n:'Goods received',ic:'⬇',c:'var(--g1)',f:'v',b:null,view:'pro',g:()=>A('meas').grn,fx:'Σ VALRECD where TNATURE = GRNI',src:'VALRECD, TNATURE',why:'Stock value of supplier receipts, excluding GST.'},
+ {id:'aIt',n:'A-class items',ic:'A',c:'var(--em)',f:'n',b:null,view:'cls',g:()=>A('abc').L.filter(x=>x.abc==='A').length,sub:()=>{const a=A('abc');return a.L.length?pc(a.L.filter(x=>x.abc==='A').length,a.L.length)+' of items = 70% of value':''},fx:'Items whose cumulative share of store-issue value stays inside the first 70%',src:'ITEM_CODE, VALISSUED',why:'The few items that drive most consumption value. Control effort goes here first.'},
+ {id:'nmV',n:'Received, not moved',ic:'⏸',c:'var(--am)',f:'v',b:'down',view:'inv',g:()=>A('nm').reduce((s,x)=>s+x.vi,0),sub:()=>fn(A('nm').length)+' items',fx:'Σ inward value (VALRECD) of items with inward but no outward movement in the period',src:'VALRECD, QTYRECD, QTYISSUED, TNATURE',why:'Capital that came in and did not move. A proxy for blocked capital: no stock balance in this view.'},
+ {id:'ppv',n:'Price variation exposure',ic:'≋',c:'var(--warn)',f:'v',b:'down',view:'pro',g:()=>A('ppv').filter(x=>!x.unit).reduce((s,x)=>s+x.ex,0),sub:()=>fn(A('ppv').filter(x=>x.sp>.1&&!x.unit).length)+' items > 10% spread',fx:'Σ (GRN unit rate − lowest unit rate of the item) × qty, items bought 2+ times; items whose max rate > 5× min are treated as unit / rate errors and left out',src:'VALRECD, QTYRECD, ITEM_CODE',why:'Ceiling on savings if every receipt had come at the best rate paid in the period.'},
+ {id:'insp',n:'Inspected ≤ 3 days',ic:'✓',c:'var(--em)',f:'p',b:'up',view:'pro',g:()=>A('insp').ok,sub:()=>'avg '+A('insp').avg.toFixed(1)+' days',fx:'GRN lines inspected within 3 days ÷ inspected GRN lines',src:'VRDATE, INSPECTEDDATE',why:'QC speed on incoming material; late inspection holds stock in quarantine.'},
+ {id:'ind',n:'Indent coverage',ic:'⛓',c:'var(--g1)',f:'p',b:'up',view:'pro',g:()=>{const t=A('trace');return t.n?1-t.wi/t.n:null},fx:'GRN lines with INDENT_VRNO ÷ GRN lines',src:'INDENT_VRNO',why:'Share of purchases traceable to a requisition.'},
+ {id:'abn',n:'Abnormal consumption',ic:'⚡',c:'var(--neg)',f:'n',b:'down',view:'con',g:()=>A('vel').filter(x=>x.ab).length,sub:()=>'last 7 days ≥ 2× usual · regular items',fx:'Items with ≥ 5 issues, used in ≥ 2 earlier weeks, whose last-7-day qty ≥ 2 × their average weekly qty before that',src:'QTYISSUED, VRDATE, ITEM_CODE',why:'Sudden consumption jumps worth checking for leakage, breakdown or wrong booking.'},
+ {id:'rec',n:'Reconciliation breaks',ic:'≠',c:'var(--neg)',f:'n',b:'down',view:'val',g:()=>A('rec').filter(x=>!x.info).reduce((s,x)=>s+x.bad,0),sub:()=>A('rec').filter(x=>x.bad&&!x.info).length+' of '+A('rec').filter(x=>!x.info).length+' checks fail',fx:'Lines / vouchers failing any value or quantity reconciliation',src:'CRAMT, DRAMT, VALRECD, VALISSUED, AFIELD1–18, RATE, PARTYRATE',why:'Places where the ledger does not add up on its own terms.'},
+ {id:'bat',n:'Batches traced',ic:'⌁',c:'var(--g2)',f:'n',b:null,view:'trc',g:()=>A('meas').bat.size,sub:()=>fn(A('bat').L.filter(x=>x.steps>1).length)+' cross several steps',fx:'Distinct BATCHNO, placeholders (N.D., STOCK) excluded',src:'BATCHNO',why:'Most lines carry a real batch, so material can be followed end-to-end.'},
+ {id:'net',n:'Net KG flow',ic:'±',c:'var(--g1)',f:'mt',b:null,view:'inv',g:()=>A('meas').kin-A('meas').kout,fx:'Σ QTYRECD − Σ QTYISSUED on KG lines, internal moves (M2M, O2O) excluded',src:'QTYRECD, QTYISSUED, UM',why:'Positive = more KG came in (receipts, production) than went out in the period.'},
+ {id:'it',n:'Items moved',ic:'◆',c:'var(--mu)',f:'n',b:null,view:'data',g:()=>A('meas').outIt.size,sub:()=>fn(A('meas').items.size)+' items touched',fx:'Distinct ITEM_CODE with an outward movement',src:'ITEM_CODE, TNATURE',why:'Breadth of active inventory.'}
+];
+function kfmt(k,v){if(v==null||!isFinite(v))return '–';return k.f==='v'?fv(v):k.f==='mt'?fmtMT(v):k.f==='p'?(v*100).toFixed(1)+'%':k.f==='r'?'₹'+fmt(v):fn(v)}
+// previous-period value of a KPI: recompute with S.rows swapped to the comparison window
+function prevVal(k){if(!S.prev.length)return null;const keep=S.rows,ka=S.A,d1=S.d1,d2=S.d2,pw=prevWin();S.rows=S.prev;S.A=S.AP||(S.AP={});S.d1=pw[0];S.d2=pw[1];let v=null;try{v=k.g()}catch(e){}S.rows=keep;S.A=ka;S.d1=d1;S.d2=d2;return v}
+function kchg(k,cur,prv){
+ if(cur==null||prv==null||!isFinite(cur)||!isFinite(prv))return {t:S.prev.length?'–':'no comparison',c:'',s:'neu',w:'n/a'};
+ let d,txt;if(k.f==='p'){d=(cur-prv)*100;txt=(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(1)+' pts'}else{if(!prv)return {t:'new vs 0',c:'',s:'neu',w:'n/a'};d=(cur-prv)/Math.abs(prv)*100;txt=(d>0?'▲ ':'▼ ')+Math.abs(d).toFixed(1)+'%'}
+ if(Math.abs(d)<.05)return {t:'flat',c:'',s:'neu',w:'Stable',d};const good=k.b?(k.b==='up'?d>0:d<0):null;
+ return {t:txt,c:good==null?'':good?'up':'dn',s:good==null?'neu':good?'good':'bad',w:good==null?(d>0?'Higher':'Lower'):good?'Improving':'Worsening',d};
+}
+function kpiRows(list){return list.map(k=>{const cur=k.g(),prv=prevVal(k),ch=kchg(k,cur,prv);return {k,cur,prv,ch}})}
+function drawKpis(el,list){
+ const rows=kpiRows(list);
+ $(el).innerHTML=rows.map(({k,cur,prv,ch})=>`<div class="k gl" style="--kc:${k.c}" data-kv="${k.view||''}" title="${esc(k.n+'\nFormula: '+k.fx+'\nSource columns: '+(k.src||'')+'\n'+k.why)}">
+  <div class="t"><span>${esc(k.n)}</span><i>${esc(k.ic)}</i></div><div class="v">${kfmt(k,cur)}</div>
+  <div class="s">${k.sub?'<span>'+esc(k.sub())+'</span>':''}<span class="${ch.c}">${ch.t}</span>${prv!=null?'<span>prev '+kfmt(k,prv)+'</span>':''}<span class="st ${ch.s}">${ch.w}</span></div></div>`).join('');
+ if(!matchMedia('(prefers-reduced-motion:reduce)').matches)$$(el+' .v').forEach((e,i)=>{const {k,cur}=rows[i];if(cur==null||!isFinite(cur))return;const t0=performance.now(),D=700;const st=t=>{const p=Math.min(1,(t-t0)/D),e2=1-Math.pow(1-p,3);e.textContent=kfmt(k,cur*e2);if(p<1)requestAnimationFrame(st);else e.textContent=kfmt(k,cur)};requestAnimationFrame(st)});
+ $$(el+' .k').forEach(c=>c.onclick=()=>{if(c.dataset.kv){S.view=c.dataset.kv;drawView();scrollApp()}});
+}
+function simpleKpis(el,items){$(el).innerHTML=items.map(([n,v,s,c])=>`<div class="k gl" style="--kc:${c||'var(--g1)'};cursor:default"><div class="t"><span>${esc(n)}</span></div><div class="v">${v}</div><div class="s">${s?esc(s):''}</div></div>`).join('')}
+
+/* ---------- management priority engine ---------- */
+function priorities(){
+ const P=[],add=o=>P.push(o),M=A('meas');
+ const nm=A('nm'),nmV=nm.reduce((s,x)=>s+x.vi,0);
+ if(nm.length)add({k:'nm',t:'Capital received but not moved',sev:nmV>=.1*M.grn?'High':'Medium',data:fn(nm.length)+' items came in worth '+fv(nmV)+' with no outward movement. Largest: '+trunc(nm[0].inm,48)+' ('+fv(nm[0].vi)+').',imp:'Possible blocked capital and storage load. Not proven dead stock: no closing balance in this view.',act:'Check against the stock report; ask stores and planning whether these were bought for later orders.',resp:null,view:'inv'});
+ const ppv=A('ppv').filter(x=>!x.unit),ex=ppv.reduce((s,x)=>s+x.ex,0),big=ppv.filter(x=>x.sp>.1);
+ if(big.length)add({k:'ppv',t:'Unusual purchase-rate changes',sev:ex>=.01*M.grn?'High':'Medium',data:fn(big.length)+' items were bought at rates more than 10% apart. Exposure '+fv(ex)+'; top: '+trunc(big[0].inm,44)+' (spread '+(big[0].sp*100).toFixed(0)+'%).',imp:'Paying above the best rate achieved in the same period.',act:'Purchase to review rate basis on the top items; fix rate contracts where volumes repeat.',resp:domDept(S.rows.filter(r=>r.tn==='GRNI'&&big.some(b=>b.k===r.ic)),r=>r.vrc),view:'pro'});
+ const pr=A('prt');if(pr.off.length)add({k:'prt',t:'GRN rate differs from party rate',sev:Math.abs(pr.ex)>=.01*M.grn||pr.unit.length?'High':'Medium',data:fn(pr.off.length)+' of '+fn(pr.L.length)+' GRN lines have RATE more than 1% from PARTYRATE; net effect '+fv(pr.ex)+(pr.unit.length?'; '+fn(pr.unit.length)+' more lines differ by over 5× (likely unit or entry errors)':'')+'.',imp:'Either rate amendments not on the PO, or valuation errors.',act:'Match these lines with the PO amendment history before passing bills.',resp:null,view:'val'});
+ const ab=A('vel').filter(x=>x.ab).sort((a,b)=>b.v-a.v),abA=ab.filter(x=>A('abc').L.some(a=>a.k===x.k&&a.abc!=='C'));if(ab.length)add({k:'abn',t:'Abnormal consumption',sev:abA.length?'High':'Medium',data:fn(ab.length)+' regularly-used items: last 7 days ≥ 2× their usual weekly usage'+(abA.length?' ('+abA.length+' of them A/B class)':'')+'. Largest by value: '+trunc(ab[0].inm,44)+' ('+ab[0].ratio.toFixed(1)+'×, '+fv(ab[0].v)+' in the period).',imp:'Possible leakage, breakdown use or mis-booking.',act:'Department heads to confirm the reason for the top jumps.',resp:domDept(S.rows.filter(r=>(r.tn==='ISSI'||r.tn==='ISSW')&&ab.some(b=>b.k===r.ic)),r=>r.qi),view:'con'});
+ const dd=A('dd'),ddA=dd.filter(x=>A('abc').L.some(a=>a.k===x.k&&a.abc==='A'));if(dd.length)add({k:'dd',t:'Stock drawdown (shortage watch)',sev:'Medium',data:fn(dd.length)+' items went out faster than they came in'+(ddA.length?', '+ddA.length+' of them A-class':'')+'. Largest: '+trunc(dd[0].inm,44)+' (net '+fmt(dd[0].net)+' '+dd[0].um+').',imp:'If opening stock was thin, these are the next stock-outs.',act:'Planning to check balances and raise indents for A-class items on this list.',resp:null,view:'inv'});
+ const ins=A('insp');if(ins.late||ins.none)add({k:'insp',t:'Inspection compliance',sev:ins.ok!=null&&ins.ok<.8?'High':'Medium',data:fn(ins.late)+' GRN lines inspected after more than 3 days; '+fn(ins.none)+' not inspected. Within 3 days: '+(ins.ok!=null?(ins.ok*100).toFixed(1)+'%':'–')+'.',imp:'Material waits in quarantine; supplier claims get late.',act:'QA to set a 3-day inspection target and review the slowest item groups ('+(ins.ig[0]?ins.ig[0].k:'')+').',resp:domDept(ins.lateL),view:'pro'});
+ const pl=A('pl').filter(x=>x.k!=='(blank)').sort((a,b)=>Math.abs(b.net)-Math.abs(a.net))[0];if(pl&&Math.abs(pl.net)>50000)add({k:'pl',t:'Plant-wise flow imbalance',sev:Math.abs(pl.net)>.2*Math.max(pl.i,pl.o)?'High':'Medium',data:'Plant '+pl.k+' took in '+fmtMT(pl.i)+' and sent out '+fmtMT(pl.o)+' (net '+(pl.net>0?'+':'')+fmtMT(pl.net)+').',imp:pl.net>0?'Material is building up at this plant.':'This plant is drawing down faster than it is replenished.',act:'Production planning to review the balance of WIP and finished stock at '+pl.k+'.',resp:null,view:'cmd'});
+ const rc=A('rec').filter(x=>x.bad&&!x.info).sort((a,b)=>b.bad-a.bad);if(rc.length)add({k:'rec',t:'Valuation does not reconcile',sev:rc.some(x=>x.v>=.01*M.grn)?'High':'Medium',data:rc.slice(0,2).map(x=>x.n+': '+fn(x.bad)+' '+(x.unit||'lines')).join('; ')+'.',imp:'Stock value and payables may not agree with the source documents.',act:'Accounts to review the failing lines (Valuation tab, View lines).',resp:null,view:'val'});
+ if(M.lines&&!(S.fill.EXPIRY_DATE>0))add({k:'exp',t:'Expiry exposure cannot be measured',sev:'Low',data:'EXPIRY_DATE is blank on every line'+(S.cols.length?'':' (field not in file)')+'.',imp:'Shelf-life items (consumables, chemicals, gas) cannot be tracked for expiry.',act:'Capture expiry at GRN for shelf-life item groups.',resp:null,view:'fld'});
+ const adj=S.rows.filter(r=>r.tn==='ADJI');if(adj.length)add({k:'adj',t:'Manual stock adjustments',sev:adj.length>.02*S.rows.length?'High':'Medium',data:fn(adj.length)+' ADJI lines: +'+fmt(adj.reduce((s,r)=>s+r.qr,0))+' / −'+fmt(adj.reduce((s,r)=>s+r.qi,0))+' (own units).',imp:'Frequent corrections hide booking gaps and weaken stock accuracy.',act:'Find the booking step behind the largest adjustments and fix it at source.',resp:domDept(adj),view:'val'});
+ return P.sort((a,b)=>SEVO[a.sev]-SEVO[b.sev]);
+}
+function drawPri(){
+ S.PRI=priorities();
+ $('#pe').innerHTML=S.PRI.map((p,i)=>`<div class="pi gl" style="--pc:${p.sev==='Critical'?'var(--crit)':p.sev==='High'?'var(--warn)':p.sev==='Medium'?'var(--acc)':'var(--mu)'}">
+  <div><span class="sv ${p.sev}">${p.sev}</span><div class="mut" style="font-size:11px;margin-top:8px">#${i+1}</div></div>
+  <div><small>Issue</small><div class="h">${esc(p.t)}</div>${p.resp?'<div class="mut" style="font-size:12px;margin-top:4px">Responsible (from data): <b>'+esc(p.resp)+'</b></div>':''}</div>
+  <div><small>Supporting data <span class="fx">FACT</span></small>${esc(p.data)}</div>
+  <div><small>Impact</small>${esc(p.imp)}</div>
+  <div><small>Recommended action</small>${esc(p.act)}<div style="margin-top:6px"><button class="xb" data-pv="${p.view}">Open →</button></div></div></div>`).join('')||'<div class="mut">Nothing to flag for the current filters.</div>';
+ $$('#pe [data-pv]').forEach(b=>b.onclick=()=>{S.view=b.dataset.pv;drawView();scrollApp()});
+}
+
+/* ---------- render ---------- */
+function render(){
+ S.rows=[];S.prev=[];const pw=prevWin();
+ for(const r of S.all){if(!passDims(r))continue;if(inDate(r))S.rows.push(r);else if(pw&&r.t>=pw[0]&&r.t<=pw[1])S.prev.push(r)}
+ S.page={};S.A={};S.AP=null;labels();chips();perLabel();
+ $('#dt-n').textContent=S.rows.length.toLocaleString('en-IN');
+ $('#an-n').textContent=A('an').filter(x=>x.lines&&x.sev!=='Low').length;
+ drawView();
+}
+function scrollApp(){window.scrollTo({top:Math.min(window.scrollY,$('#app').offsetTop),behavior:'smooth'})}
+/* ---------- view router ---------- */
+$('#nav').onclick=e=>{const b=e.target.closest('button[data-v]');if(!b)return;S.view=b.dataset.v;drawView();scrollApp()};
+const VIEWS={cmd:vCmd,cls:vCls,con:vCon,pro:vPro,inv:vInv,trc:vTrc,val:vVal,fld:vFld,data:vData};
+function drawView(){$$('#nav button').forEach(b=>b.classList.toggle('on',b.dataset.v===S.view));$$('.view').forEach(v=>v.hidden=v.id!=='v-'+S.view);chartDefaults();VIEWS[S.view]()}
+const itemCell=r=>esc(trunc(r.inm||'',70))+'<span class="tag">'+esc(r.k||r.ic)+'</span>';
+
+/* ---------- Command centre ---------- */
+function flowSteps(R){const t={};for(const r of R){if(!r.kg)continue;const x=t[r.tn]||(t[r.tn]={i:0,o:0});x.i+=r.qr;x.o+=r.qi}
+ const st=[];['GRNI','PROD','REJP','RETI','SRET','ADJI'].forEach(k=>{if(t[k]&&t[k].i)st.push({k,l:tnl(k)+(k==='ADJI'?' (in)':''),v:t[k].i})});
+ ['ISSW','SALE','ISSI','ADJI','CNTI'].forEach(k=>{if(t[k]&&t[k].o)st.push({k,l:tnl(k)+(k==='ADJI'?' (out)':''),v:-t[k].o})});
+ return {st,net:st.reduce((s,x)=>s+x.v,0),internal:['M2M','ISTI','O2O'].filter(k=>t[k]).map(k=>({k,i:t[k].i,o:t[k].o}))}}
+function vCmd(){
+ $('#cmd-sub').textContent=fltText();drawKpis('#kp',KPIS);drawPri();
+ const c=TC(),b=bucket(),s=series(S.rows,b,[r=>r.tn==='GRNI'?r.vrc:0,r=>r.tn==='ISSI'?r.vis:0]);
+ mk('c-io',{type:'bar',data:{labels:s.labels,datasets:[{label:'Goods received',data:s.out[0],backgroundColor:c.a,borderRadius:5},{label:'Store issues',data:s.out[1],backgroundColor:c.c,borderRadius:5}]},options:{interaction:{mode:'index',intersect:false},plugins:{tooltip:{callbacks:{label:t=>' '+t.dataset.label+': '+fv(t.raw)}}},scales:{y:axV,x:{grid:{display:false}}},onClick:dayClick(s.keys,b)}});
+ donut('c-tn',grp(S.rows,'tn',(x,r)=>x.v++).sort((a,b)=>b.v-a.v),{val:x=>x.v,fmt:v=>fn(v)+' lines',dim:'TN',lab:k=>tnl(k)});
+ const f=flowSteps(S.rows);let run=0;const bars=f.st.map(x=>{const a=run;run+=x.v;return [a,run]});bars.push([0,run]);
+ mk('c-flow',{type:'bar',data:{labels:[...f.st.map(x=>trunc(x.l,18)),'Net change'],datasets:[{data:bars,backgroundColor:[...f.st.map(x=>x.v>=0?c.pos:c.neg),c.a],borderRadius:5,maxBarThickness:40}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const i=t.dataIndex;return i<f.st.length?' '+(f.st[i].v>=0?'+':'−')+fmtMT(Math.abs(f.st[i].v)):' Net '+fmtMT(f.net)}}}},scales:{y:axMT,x:{grid:{display:false}}},onClick:(e,a)=>{if(a.length&&a[0].index<f.st.length)toggleSel('TN',f.st[a[0].index].k)}}});
+ const pl=A('pl').slice(0,10);
+ mk('c-pl',{type:'bar',data:{labels:pl.map(x=>x.k),datasets:[{label:'In',data:pl.map(x=>x.i),backgroundColor:c.pos,borderRadius:4},{label:'Out',data:pl.map(x=>-x.o),backgroundColor:c.neg,borderRadius:4},{type:'line',label:'Net',data:pl.map(x=>x.net),borderColor:c.a,backgroundColor:c.a,showLine:false,pointRadius:5,pointStyle:'rectRot'}]},options:{plugins:{tooltip:{callbacks:{label:t=>' '+t.dataset.label+': '+fmtMT(Math.abs(t.raw))}}},scales:{y:axMT,x:{stacked:false,grid:{display:false}}},onClick:(e,a)=>{if(a.length)toggleSel('PL',pl[a[0].index].k)}}});
+}
+
+/* ---------- Classification ---------- */
+function vCls(){
+ const a=A('abc'),f=A('fsn'),L=a.L,cnt=(k,v)=>L.filter(x=>x[k]===v),val=l=>l.reduce((s,x)=>s+x.v,0);
+ simpleKpis('#kp-c',[['A items',fn(cnt('abc','A').length),fv(val(cnt('abc','A')))+' · '+pc(val(cnt('abc','A')),a.T),'var(--em)'],['B items',fn(cnt('abc','B').length),fv(val(cnt('abc','B'))),'var(--g1)'],['C items',fn(cnt('abc','C').length),fv(val(cnt('abc','C'))),'var(--mu)'],
+  ['X / Y / Z',cnt('xyz','X').length+' / '+cnt('xyz','Y').length+' / '+cnt('xyz','Z').length,'demand variability · '+a.bucket+'ly buckets','var(--g2)'],
+  ['F / S / N',f.L.filter(x=>x.fsn==='F').length+' / '+f.L.filter(x=>x.fsn==='S').length+' / '+f.L.filter(x=>x.fsn==='N').length,'fast · slow · not moved out','var(--am)']]);
+ const hm=getComputedStyle(document.documentElement).getPropertyValue('--hm').trim(),mxv=Math.max(1,...['A','B','C'].flatMap(x=>['X','Y','Z'].map(y=>val(L.filter(i=>i.abc===x&&i.xyz===y))))),pol={AX:'Auto-replenish, tight min–max',AY:'Review weekly, safety stock',AZ:'Order to demand, watch closely',BX:'Periodic review',BY:'Periodic review, buffer',BZ:'Order on indent',CX:'Bulk / annual order',CY:'Bulk order',CZ:'Order on indent only'};
+ $('#mx').innerHTML='<div class="mx"><div class="hd2"></div>'+['X','Y','Z'].map(y=>`<div class="hd2">${y}</div>`).join('')+['A','B','C'].map(x=>`<div class="hd2" style="display:grid;place-items:center">${x}</div>`+['X','Y','Z'].map(y=>{const l=L.filter(i=>i.abc===x&&i.xyz===y),v=val(l);return `<div data-c="${x}${y}" style="background:rgba(${hm},${(.08+v/mxv*.6).toFixed(3)})" title="${esc(pol[x+y])}"><b>${l.length}</b>${fv(v)}<div class="mut" style="font-size:10.5px;margin-top:2px">${esc(pol[x+y])}</div></div>`}).join('')).join('')+'</div>';
+ $$('#mx [data-c]').forEach(d=>d.onclick=()=>{S.clsF=d.dataset.c;S.page['t-cls']=0;clsTable()});
+ const c=TC(),top=L.slice(0,Math.min(L.length,300));
+ mk('c-par',{type:'line',data:{labels:top.map((x,i)=>i+1),datasets:[{label:'Cumulative share',data:top.map(x=>x.cum*100),borderColor:c.a,backgroundColor:'rgba(91,157,255,.12)',fill:true,pointRadius:0,tension:.2},{label:'70% (A)',data:top.map(()=>70),borderColor:c.pos,borderDash:[5,5],pointRadius:0},{label:'90% (B)',data:top.map(()=>90),borderColor:c.warn,borderDash:[5,5],pointRadius:0}]},options:{plugins:{tooltip:{callbacks:{title:t=>'#'+(t[0].dataIndex+1)+' '+trunc(top[t[0].dataIndex].inm,40),label:t=>' '+t.dataset.label+': '+t.raw.toFixed(1)+'%'}}},scales:{y:{min:0,max:100,ticks:{callback:v=>v+'%'}},x:{title:{display:true,text:'Item rank (top '+top.length+')'},ticks:{maxTicksLimit:12}}}}});
+ const fs=['F','S','N'].map(k=>f.L.filter(x=>x.fsn===k).length);
+ mk('c-fsn',{type:'doughnut',data:{labels:['Fast','Slow','Not moved out'],datasets:[{data:fs,backgroundColor:[c.pos,c.a,c.warn],borderWidth:0}]},options:{cutout:'64%',plugins:{legend:{position:'right'}}}});
+ tbl('t-cls-s',[{h:'Class',k:'k'},{h:'Items',k:'n',n:1,f:r=>fn(r.n)},{h:'Value',k:'v',n:1,f:r=>fv(r.v)},{h:'Share',k:'sh',n:1,f:r=>(r.sh*100).toFixed(1)+'%'},{h:'Policy hint',k:'p',wr:1}],
+  [['A','Top 70% of value — tight control, frequent review'],['B','Next 20% — periodic review'],['C','Last 10% — simple, bulk ordering']].map(([k,p])=>{const l=cnt('abc',k);return {k,n:l.length,v:val(l),sh:val(l)/a.T,p}}),{all:1});
+ clsTable();
+}
+function clsRows(){const f=new Map(A('fsn').L.map(x=>[x.k,x]));return A('abc').L.map(x=>({...x,fsn:(f.get(x.k)||{}).fsn||'–',days:(f.get(x.k)||{}).days||0}))}
+function clsTable(){
+ const q=($('#cls-q').value||'').toLowerCase(),cf=S.clsF;let R=clsRows();if(cf)R=R.filter(x=>x.abc===cf[0]&&x.xyz===cf[1]);if(q)R=R.filter(x=>(x.k+' '+x.inm+' '+x.ig).toLowerCase().includes(q));
+ $('#cls-f').textContent=fn(R.length)+' store items · '+A('abc').bucket+'ly demand buckets';
+ $('#cls-x').innerHTML=cf?`<span class="chip"><b>Cell</b><span>${cf}</span><button id="clsx">×</button></span>`:'';if(cf)$('#clsx').onclick=()=>{S.clsF=null;clsTable()};
+ tbl('t-cls',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'Group',k:'ig'},{h:'UM',k:'um'},{h:'Issues',k:'n',n:1},{h:'Qty',k:'q',n:1,f:r=>fmt(r.q)},{h:'Value',k:'v',n:1,f:r=>fv(r.v)},{h:'Cum %',k:'cum',n:1,f:r=>(r.cum*100).toFixed(1)+'%'},{h:'ABC',k:'abc',f:r=>`<span class="pill ${r.abc==='A'?'ok':r.abc==='B'?'bl':''}">${r.abc}</span>`},{h:'CV',k:'cv',n:1,f:r=>r.cv.toFixed(2)},{h:'XYZ',k:'xyz'},{h:'FSN',k:'fsn'},{h:'Top dept',k:'dpt'}],R,{ps:25,click:x=>toggleSel('IT',x.k)});
+}
+$('#cls-q').oninput=()=>{S.page['t-cls']=0;clsTable()};
+
+/* ---------- Consumption ---------- */
+function vCon(){
+ const R=S.rows.filter(r=>r.tn==='ISSI'),W=S.rows.filter(r=>r.tn==='ISSW'&&r.kg),c=TC(),fc=A('fc'),D=days();
+ simpleKpis('#kp-n',[['Store issue value',fv(A('meas').iss),fn(R.length)+' lines','var(--g2)'],['Avg per day',fv(A('meas').iss/D),D+' days','var(--g1)'],['Issued to WIP',fmtMT(W.reduce((s,r)=>s+r.qi,0)),'KG lines, no value in view','var(--em)'],['Departments',fn(new Set(R.map(r=>r.dp)).size),fn(new Set(R.map(r=>r.cc)).size)+' cost centres','var(--g1)'],['Equipment',fn(new Set(R.filter(r=>r.eq!=='(blank)').map(r=>r.eq)).size),'with issues','var(--am)'],['30-day projection',fc.ok?fv(fc.tot30):'–',fc.ok?'indicative · R² '+Math.max(0,fc.r2).toFixed(2):'needs ≥ 14 days','var(--g2)']]);
+ const lab=[];for(let t=S.d1;t<=S.d2;t++)lab.push(fd(t).slice(0,6));
+ if(fc.ok){for(let i=1;i<=30;i++)lab.push(fd(S.d2+i).slice(0,6));const n=fc.y.length,pad=new Array(30).fill(null),fitAll=[...fc.fit,...fc.fut],hi=fitAll.map((v,i)=>i<n?null:v+fc.se),lo=fitAll.map((v,i)=>i<n?null:Math.max(0,v-fc.se));
+  mk('c-fc',{data:{labels:lab,datasets:[{type:'bar',label:'Actual',data:[...fc.y,...pad],backgroundColor:c.c,borderRadius:4,order:3},{type:'line',label:'Trend',data:[...fc.fit,...pad],borderColor:c.a,pointRadius:0,borderWidth:2,order:1},{type:'line',label:'Forecast',data:[...new Array(n-1).fill(null),fc.fit[n-1],...fc.fut],borderColor:c.b,borderDash:[6,4],pointRadius:0,borderWidth:2,order:1},{type:'line',label:'Upper',data:hi,borderColor:'transparent',backgroundColor:'rgba(52,211,153,.12)',fill:'+1',pointRadius:0,order:2},{type:'line',label:'Lower',data:lo,borderColor:'transparent',pointRadius:0,order:2}]},
+   options:{interaction:{mode:'index',intersect:false},plugins:{legend:{labels:{filter:i=>!/Upper|Lower/.test(i.text)}},tooltip:{filter:t=>t.raw!=null&&!/Upper|Lower/.test(t.dataset.label),callbacks:{label:t=>' '+t.dataset.label+': '+fv(t.raw)}}},scales:{y:axV,x:{grid:{display:false},ticks:{maxTicksLimit:16}}}}});
+  $('#fc-n').innerHTML=`Trend through the period's average with a robust slope (Theil–Sen, so single big issue days do not tilt it) ${fc.b>=0?'+':'−'}${fv(Math.abs(fc.b))} per day · R² ${Math.max(0,fc.r2).toFixed(2)} ${fc.r2<.3?'— <b>weak fit</b>: daily issues are lumpy, treat the projection as a rough guide':''}. Projected next 30 days ${fv(fc.tot30)} vs ${fv(fc.avg*30)} at the period's average rate. <span class="hy">INDICATIVE</span>`}
+ else{mk('c-fc',{type:'bar',data:{labels:lab,datasets:[{label:'Actual',data:fc.y,backgroundColor:c.c,borderRadius:4}]},options:{plugins:{legend:{display:false}},scales:{y:axV}}});$('#fc-n').textContent='Forecast needs at least 14 days in the selected period.'}
+ const wd=A('wd');mk('c-wd',{type:'bar',data:{labels:wd.map(x=>x.l),datasets:[{data:wd.map(x=>x.v),backgroundColor:wd.map(x=>x.d===0?c.warn:c.a),borderRadius:6}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>' avg '+fv(t.raw)+' / day'}}},scales:{y:axV,x:{grid:{display:false}}}}});
+ const dp=grp(R,'dp',(x,r)=>x.v+=r.vis).sort((a,b)=>b.v-a.v).slice(0,18),T=R.reduce((s,r)=>s+r.vis,0)||1;let cum=0;const cp=dp.map(x=>(cum+=x.v)/T*100);
+ mk('c-dp',{data:{labels:dp.map(x=>x.k),datasets:[{type:'bar',label:'Value',data:dp.map(x=>x.v),backgroundColor:c.c,borderRadius:5,yAxisID:'y',order:2},{type:'line',label:'Cumulative %',data:cp,borderColor:c.b,backgroundColor:c.b,pointRadius:2,yAxisID:'y1',order:1}]},options:{plugins:{tooltip:{callbacks:{label:t=>t.datasetIndex?' '+t.raw.toFixed(1)+'%':' '+fv(t.raw)}}},scales:{y:axV,y1:{position:'right',min:0,max:100,grid:{display:false},ticks:{callback:v=>v+'%'}},x:{grid:{display:false}}},onClick:(e,a)=>{if(a.length)toggleSel('DP',dp[a[0].index].k)}}});
+ barH('c-eq',grp(R.filter(r=>r.eq!=='(blank)'),'eq',(x,r)=>x.v+=r.vis).sort((a,b)=>b.v-a.v),{val:x=>x.v,fmt:fv,dim:'EQ',top:15,color:c.b});
+ heat('t-hm',R,'cc','ig',r=>r.vis,{rl:'Cost centre',cl:'Item group',fmt:vSh,rd:'CC',cd:'IG',nr:15,nc:9});
+ velTable();
+}
+function velTable(){const q=($('#vel-q').value||'').toLowerCase();tbl('t-vel',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'UM',k:'um'},{h:'Issues',k:'n',n:1},{h:'Qty',k:'q',n:1,f:r=>fmt(r.q)},{h:'Qty / day',k:'pd',n:1,f:r=>fmt(r.pd)},{h:'Usual / week',k:'pw',n:1,f:r=>r.pw?fmt(r.pw):'–'},{h:'Last 7 days',k:'ql',n:1,f:r=>fmt(r.ql)},{h:'× usual',k:'ratio',n:1,sv:r=>r.ratio||0,f:r=>r.ratio==null?'–':(r.ab?`<span class="pill hi">${r.ratio.toFixed(1)}×</span>`:r.ratio.toFixed(1)+'×')},{h:'Value',k:'v',n:1,f:r=>r.v?fv(r.v):'–'},{h:'Main dept',k:'dpt'}],A('vel').filter(x=>!q||(x.k+' '+x.inm).toLowerCase().includes(q)),{ps:15,click:x=>toggleSel('IT',x.k)})}
+$('#vel-q').oninput=()=>{S.page['t-vel']=0;velTable()};
+
+/* ---------- Procurement ---------- */
+function vPro(){
+ const G=S.rows.filter(r=>r.tn==='GRNI'),ppv=A('ppv'),pr=A('prt'),ins=A('insp'),tr=A('trace'),c=TC();
+ simpleKpis('#kp-p',[['Goods received',fv(A('meas').grn),fn(G.length)+' lines · '+fn(new Set(G.map(r=>r.vr)).size)+' GRNs','var(--g1)'],['Items bought 2+ times',fn(ppv.length),fn(ppv.filter(x=>x.sp>.1).length)+' with > 10% spread','var(--warn)'],['Price variation exposure',fv(ppv.filter(x=>!x.unit).reduce((s,x)=>s+x.ex,0)),'vs best rate · '+fn(ppv.filter(x=>x.unit).length)+' unit errors left out','var(--neg)'],['Rate ≠ party rate',fn(pr.off.length),fv(pr.ex)+' · '+fn(pr.unit.length)+' likely unit errors','var(--am)'],['Inspected ≤ 3 days',ins.ok!=null?(ins.ok*100).toFixed(1)+'%':'–','avg '+ins.avg.toFixed(1)+' days · '+fn(ins.none)+' not inspected','var(--em)'],['PO / indent coverage',pc(tr.n-tr.wo,tr.n,0)+' / '+pc(tr.n-tr.wi,tr.n,0),fn(tr.po)+' POs · '+fn(tr.multi)+' with split deliveries','var(--g2)']]);
+ tbl('t-ppv',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'UM',k:'um'},{h:'GRNs',k:'n',n:1},{h:'Min',k:'mn',n:1,f:r=>fmt(r.mn)},{h:'Max',k:'mx',n:1,f:r=>fmt(r.mx)},{h:'First → last',k:'chg',n:1,f:r=>`<span class="${r.chg>0?'dn':r.chg<0?'up':''}">${r.chg>0?'▲':r.chg<0?'▼':''} ${(Math.abs(r.chg)*100).toFixed(1)}%</span>`},{h:'Spread',k:'sp',n:1,f:r=>r.unit?'<span class="pill hi">unit / rate error?</span>':`<span class="pill ${r.sp>.25?'hi':r.sp>.1?'md':'ok'}">${(r.sp*100).toFixed(0)}%</span>`},{h:'Exposure',k:'ex',n:1,sv:r=>r.unit?-1:r.ex,f:r=>r.unit?'<span class="mut">left out</span>':fv(r.ex)}],ppv,{ps:10,click:x=>toggleSel('IT',x.k)});
+ const bk=[['< −5%',-1e9,-.05],['−5 to −1%',-.05,-.01],['± 1%',-.01,.01],['1 to 5%',.01,.05],['> 5%',.05,1e9]].map(([l,a,b])=>({l,n:pr.L.filter(x=>x.d>=a&&x.d<b).length}));
+ mk('c-prt',{type:'bar',data:{labels:bk.map(x=>x.l),datasets:[{data:bk.map(x=>x.n),backgroundColor:[c.pos,c.pos,c.a,c.warn,c.neg],borderRadius:6}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>' '+fn(t.raw)+' lines'}}},scales:{y:{title:{display:true,text:'GRN lines'}},x:{grid:{display:false},title:{display:true,text:'RATE vs PARTYRATE'}}}}});
+ tbl('t-prt',[{h:'Item',k:'inm',wr:1,f:r=>esc(trunc(r.inm,44))+'<div class="mut code" style="font-size:11px">'+esc(r.vr)+'</div>'},{h:'Party',k:'prt',n:1,f:r=>fmt(r.prt)},{h:'GRN',k:'rt',n:1,f:r=>fmt(r.rt)},{h:'Diff',k:'d',n:1,f:r=>r.unit?'<span class="pill hi">unit?</span>':`<span class="${r.d>0?'dn':'up'}">${(r.d*100).toFixed(1)}%</span>`}],pr.off.sort((a,b)=>Math.abs(b.d)-Math.abs(a.d)),{ps:6});
+ tbl('t-freq',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'GRNs',k:'n',n:1},{h:'Days',k:'dd',n:1},{h:'Qty',k:'q',n:1,f:r=>fmt(r.q)+' '+esc(r.um)},{h:'Value',k:'v',n:1,f:r=>fv(r.v)},{h:'Avg / GRN',k:'avg',n:1,f:r=>fv(r.avg)}],A('freq'),{ps:10,click:x=>toggleSel('IT',x.k)});
+ mk('c-insp',{type:'bar',data:{labels:ins.B.map(x=>x.l),datasets:[{data:ins.B.map(x=>x.n),backgroundColor:ins.B.map(x=>x.a>3?c.neg:x.a>=3?c.warn:c.pos),borderRadius:6}]},options:{plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>' '+fn(t.raw)+' GRN lines · '+fv(ins.B[t.dataIndex].v)}}},scales:{y:{title:{display:true,text:'GRN lines'}},x:{grid:{display:false}}}}});
+ tbl('t-insp',[{h:'Item group',k:'k'},{h:'Inspected lines',k:'n',n:1},{h:'Avg days',k:'avg',n:1,f:r=>`<span class="pill ${r.avg>3?'hi':r.avg>2?'md':'ok'}">${r.avg.toFixed(1)}</span>`}],ins.ig,{ps:6,click:x=>toggleSel('IG',x.k)});
+ tbl('t-trc',[{h:'Check',k:'a',wr:1},{h:'Count',k:'b',n:1},{h:'Share',k:'c',n:1}],[{a:'GRN lines',b:fn(tr.n),c:'100%'},{a:'… with purchase order (ORDER_VRNO)',b:fn(tr.n-tr.wo),c:pc(tr.n-tr.wo,tr.n)},{a:'… with purchase indent (INDENT_VRNO)',b:fn(tr.n-tr.wi),c:pc(tr.n-tr.wi,tr.n)},{a:'Distinct purchase orders received against',b:fn(tr.po),c:''},{a:'POs delivered in 2+ GRNs (split deliveries)',b:fn(tr.multi),c:pc(tr.multi,tr.po)},{a:'Distinct indents fulfilled',b:fn(tr.ind),c:''},{a:'Store issues linked to an indent',b:'0',c:'not carried on ISSI lines'}],{all:1});
+ tbl('t-r2i',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'UM',k:'um'},{h:'Received',k:'qr',n:1,f:r=>fmt(r.qr)},{h:'Issued',k:'qi',n:1,f:r=>fmt(r.qi)},{h:'Issue / receipt',k:'ratio',n:1,f:r=>`<span class="pill ${r.ratio>1.2?'hi':r.ratio<.5?'md':'ok'}">${(r.ratio*100).toFixed(0)}%</span>`},{h:'Days to first issue',k:'lag',n:1,sv:r=>r.lag??-1,f:r=>r.lag==null?'issued before':fn(r.lag)}],A('r2i'),{ps:10,click:x=>toggleSel('IT',x.k)});
+}
+
+/* ---------- Inventory health ---------- */
+const NA=[['Inventory turnover & capital efficiency','Opening and closing stock value per item','Stock report (L1067 / stock sheet) for the same dates'],['Stock ageing & dead stock','Receipt date of the quantity still on hand','Batch-wise stock balance with GRN date'],['Excess & understock','Stock balance plus min / max / reorder levels','Item master reorder levels + stock balance'],['Expiry alerts','EXPIRY_DATE is blank on every line','Capture expiry at GRN for shelf-life items'],['Financial-year comparison','File holds one month of FY 26-27 only','Export earlier months / FY 25-26 with the same view'],['Monthly / seasonal demand','Needs 12+ months of movements','Export without the date filter'],['Supplier analysis','No supplier code or name in the view','Add ACC_CODE / party name to the view']];
+function vInv(){
+ const nm=A('nm'),dd=A('dd'),gd=A('gd'),c=TC();
+ simpleKpis('#kp-i',[['Received, not moved',fn(nm.length)+' items',fv(nm.reduce((s,x)=>s+x.vi,0))+' inward value','var(--am)'],['Net drawdown items',fn(dd.length),'outward > inward in the period','var(--neg)'],['Godowns building up',fn(gd.filter(x=>x.net>0).length),fmtMT(gd.filter(x=>x.net>0).reduce((s,x)=>s+x.net,0))+' net in','var(--em)'],['Godowns drawing down',fn(gd.filter(x=>x.net<0).length),fmtMT(-gd.filter(x=>x.net<0).reduce((s,x)=>s+x.net,0))+' net out','var(--g2)']]);
+ tbl('t-nm',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'Group',k:'ig'},{h:'UM',k:'um'},{h:'Qty in',k:'qi',n:1,f:r=>fmt(r.qi)},{h:'Inward value',k:'vi',n:1,f:r=>r.vi?fv(r.vi):'–'}],nm,{ps:10,click:x=>toggleSel('IT',x.k)});
+ tbl('t-dd',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'UM',k:'um'},{h:'In',k:'qi',n:1,f:r=>fmt(r.qi)},{h:'Out',k:'qo',n:1,f:r=>fmt(r.qo)},{h:'Net',k:'net',n:1,f:r=>`<span class="dn">${fmt(r.net)}</span>`},{h:'Net value',k:'nv',n:1,sv:r=>r.nv??0,f:r=>r.nv!=null?fv(r.nv):'<span class="mut">no rate</span>'}],dd,{ps:10,click:x=>toggleSel('IT',x.k)});
+ const g2=gd.filter(x=>x.net).slice(0,16).sort((a,b)=>b.net-a.net);
+ mk('c-gd',{type:'bar',data:{labels:g2.map(x=>trunc(x.k+' · '+x.nm,28)),datasets:[{data:g2.map(x=>x.net),backgroundColor:g2.map(x=>x.net>0?c.pos:c.neg),borderRadius:5}]},options:{indexAxis:'y',plugins:{legend:{display:false},tooltip:{callbacks:{label:t=>{const x=g2[t.dataIndex];return ' net '+fmtMT(x.net)+' (in '+fmtMT(x.i)+', out '+fmtMT(x.o)+')'}}}},scales:{x:axMT,y:{grid:{display:false}}},onClick:(e,a)=>{if(a.length)toggleSel('GD',g2[a[0].index].k)}}});
+ barH('c-hv',A('hv'),{val:x=>x.v,fmt:fv,dim:'IT',top:15,lab:k=>S.NM[k]||k,color:c.c});
+ tbl('t-na',[{h:'Analysis',k:'a'},{h:'Why it cannot be done from this file',k:'b',wr:1},{h:'What would enable it',k:'c',wr:1}],NA.map(([a,b,c2])=>({a,b,c:c2})),{all:1});
+}
+
+/* ---------- Batch trace ---------- */
+function vTrc(){
+ const B=A('bat');simpleKpis('#kp-t',[['Batches',fn(B.L.length),'in the filtered lines','var(--g2)'],['Multi-step batches',fn(B.L.filter(x=>x.steps>1).length),'2+ transaction types','var(--g1)'],['Batches reaching sale',fn(B.L.filter(x=>x.sold).length),'path ends in SALE','var(--em)'],['Avg path length',(B.L.reduce((s,x)=>s+x.steps,0)/(B.L.length||1)).toFixed(2),'transaction types per batch','var(--am)']]);
+ tbl('t-bp',[{h:'Path',k:'k',wr:1,f:r=>'<span class="code">'+esc(r.k)+'</span>'},{h:'Batches',k:'b',n:1,f:r=>fn(r.b)},{h:'Lines',k:'lines',n:1,f:r=>fn(r.lines)}],B.P,{ps:12,click:x=>{S.batP=x.k;S.page['t-bat']=0;batTable()}});
+ $('#bt-l').innerHTML=B.L.slice(0,300).map(x=>`<option value="${esc(x.k)}">`).join('');batTable();traceOne();
+}
+function batTable(){const B=A('bat'),p=S.batP;const R=p?B.L.filter(x=>x.path===p):B.L;$('#bt-f').innerHTML=fn(R.length)+' batches'+(p?` · path <span class="code">${esc(p)}</span> <button class="link" id="bpx">clear</button>`:'');if(p)$('#bpx').onclick=()=>{S.batP=null;batTable()};
+ tbl('t-bat',[{h:'Batch',k:'k',f:r=>'<span class="code">'+esc(r.k)+'</span>'},{h:'Item (first seen)',k:'inm',wr:1,f:r=>esc(trunc(r.inm,60))},{h:'Path',k:'path',f:r=>'<span class="code">'+esc(r.path)+'</span>'},{h:'Lines',k:'n',n:1},{h:'Items',k:'items',n:1},{h:'First',k:'f',f:r=>fd(r.f)},{h:'Last',k:'l',f:r=>fd(r.l)},{h:'Days',k:'span',n:1},{h:'KG in',k:'kin',n:1,f:r=>fmt(r.kin)},{h:'KG out',k:'kout',n:1,f:r=>fmt(r.kout)}],R,{ps:15,click:x=>{$('#bt-q').value=x.k;traceOne();$('#bt-q').scrollIntoView({behavior:'smooth',block:'center'})}})}
+let btT;$('#bt-q').oninput=()=>{clearTimeout(btT);btT=setTimeout(traceOne,250)};
+function traceOne(){
+ const q=($('#bt-q').value||'').trim().toLowerCase(),el=$('#bt-r');
+ if(!q){el.innerHTML='<div class="na">Pick a batch from the table below or type part of a batch number. The timeline shows every movement of that batch in the selected period — receipt, transfers, issue to WIP, production, rejection and sale.</div>';return}
+ let L=S.rows.filter(r=>r.bt.toLowerCase()===q);if(!L.length){const ks=[...new Set(S.rows.filter(r=>r.bt.toLowerCase().includes(q)).map(r=>r.bt))];if(ks.length===1)L=S.rows.filter(r=>r.bt===ks[0]);else{el.innerHTML=ks.length?'<div class="na">'+fn(ks.length)+' batches match. Keep typing or pick one: '+ks.slice(0,12).map(k=>`<button class="xb" data-bk="${esc(k)}">${esc(k)}</button>`).join(' ')+'</div>':'<div class="na">No batch matches in the current filters.</div>';el.querySelectorAll('[data-bk]').forEach(b=>b.onclick=()=>{$('#bt-q').value=b.dataset.bk;traceOne()});return}}
+ L.sort((a,b)=>a.t-b.t||(TNORD.indexOf(a.tn)-TNORD.indexOf(b.tn)));
+ const col={GRNI:'var(--g1)',PROD:'var(--em)',SALE:'var(--g2)',REJP:'var(--neg)',ISSW:'var(--am)',ISSI:'var(--am)'};
+ el.innerHTML=`<div class="mut" style="font-size:12px;margin-bottom:8px">Batch <b class="code">${esc(L[0].bt)}</b> · ${fn(L.length)} lines · ${fd(L[0].t)} → ${fd(L[L.length-1].t)}</div><div class="tl" style="max-height:430px;overflow:auto">`+L.slice(0,200).map(r=>`<div class="ev gl" style="--ec:${col[r.tn]||'var(--mu)'}"><div style="display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap"><b>${fd(r.t)} · ${esc(tnl(r.tn))}</b><span class="code mut">${esc(r.vr)}</span></div><div style="font-size:12.5px">${esc(trunc(r.inm,80))}</div><div class="mut" style="font-size:12px">${r.qr?'In '+fmt(r.qr):''}${r.qi?'Out '+fmt(r.qi):''} ${esc(r.um)} · ${esc(r.gd)}${gdn(r.gd)?' ('+esc(gdn(r.gd))+')':''} · ${esc(r.dp)}${r.v?' · '+fv(r.v):''}</div></div>`).join('')+'</div>'+(L.length>200?'<p class="note">First 200 lines shown.</p>':'');
+}
+const TNORD=['GRNI','ISTI','M2M','O2O','ISSW','PROD','REJP','RETI','ISSI','ADJI','SALE','SRET','CNTI'];
+
+/* ---------- Valuation & anomalies ---------- */
+function vVal(){
+ const rc=A('rec'),an=A('an');
+ simpleKpis('#kp-v',[['Reconciliation checks',rc.filter(x=>!x.info).length,rc.filter(x=>!x.bad&&!x.info).length+' pass fully','var(--g1)'],['Lines / vouchers failing',fn(rc.filter(x=>!x.info).reduce((s,x)=>s+x.bad,0)),'excluding information checks','var(--neg)'],['Anomaly checks with hits',an.filter(x=>x.lines).length+' / '+an.length,fn(an.filter(x=>x.sev==='High'||x.sev==='Critical').reduce((s,x)=>s+x.lines,0))+' high-priority lines','var(--warn)'],['Abnormal quantities',fn(A('out').length),'≥ 4× item median','var(--am)']]);
+ tbl('t-rec',[{h:'Check',k:'n',wr:1,f:r=>'<b>'+esc(r.n)+'</b><div class="mut" style="font-size:12px">'+esc(r.d)+'</div>'},{h:'Source columns',k:'src',wr:1,f:r=>'<span class="code">'+esc(r.src)+'</span>'},{h:'Checked',k:'chk',n:1,f:r=>fn(r.chk)+(r.unit?' '+r.unit:'')},{h:'Failing',k:'bad',n:1,f:r=>fn(r.bad)},{h:'Pass rate',k:'ok',n:1,sv:r=>r.ok??2,f:r=>r.ok==null?'–':`<span class="pill ${r.info?'bl':r.ok>=.99?'ok':r.ok>=.95?'md':'hi'}">${(r.ok*100).toFixed(1)}%</span>`},{h:'Difference',k:'v',n:1,f:r=>r.v?fv(r.v):(r.qd?fmt(r.qd)+' qty':'–')},{h:'',k:'id',f:r=>r.bad?`<button class="xb" data-rc="${r.id}">View</button>`:'<span class="pill ok">OK</span>'}],rc,{all:1});
+ $$('#t-rec [data-rc]').forEach(b=>b.onclick=()=>{const x=rc.find(y=>y.id===b.dataset.rc);S.exf={n:x.n,f:x.f};S.view='data';drawView();scrollApp()});
+ tbl('t-rv',[{h:'Item',k:'inm',wr:1,f:itemCell},{h:'Issues',k:'n',n:1},{h:'Min',k:'mn',n:1,f:r=>fmt(r.mn)},{h:'Max',k:'mx',n:1,f:r=>fmt(r.mx)},{h:'Spread',k:'sp',n:1,f:r=>`<span class="pill ${r.sp>.5?'hi':'md'}">${(r.sp*100).toFixed(0)}%</span>`},{h:'Excess',k:'ex',n:1,f:r=>fv(r.ex)}],A('rv'),{ps:10,click:x=>toggleSel('IT',x.k)});
+ tbl('t-out',[{h:'Date',k:'t',f:r=>fd(r.t)},{h:'Type',k:'tn'},{h:'Voucher',k:'vr'},{h:'Item',k:'inm',wr:1,f:r=>esc(trunc(r.inm,50))},{h:'Qty',k:'q',n:1,f:r=>fmt(r.q)+' '+esc(r.um)},{h:'Item median',k:'md',n:1,f:r=>fmt(r.md)},{h:'× median',k:'x',n:1,f:r=>`<span class="pill ${r.x>=10?'hi':'md'}">${r.x.toFixed(1)}×</span>`}],A('out'),{ps:10});
+ tbl('t-an',[{h:'Priority',k:'sev',sv:r=>SEVO[r.sev],f:r=>`<span class="sv ${r.sev}">${r.sev}</span>`},{h:'Check',k:'n',wr:1,f:r=>'<b>'+esc(r.n)+'</b><div class="mut" style="font-size:12px">'+esc(r.d)+'</div>'},{h:'Source columns',k:'src',f:r=>'<span class="code">'+esc(r.src)+'</span>'},{h:'Lines',k:'lines',n:1,f:r=>fn(r.lines)},{h:'% of lines',k:'pct',n:1,f:r=>(r.pct*100).toFixed(2)+'%'},{h:'Value on lines',k:'val',n:1,f:r=>r.val?fv(r.val):'–'},{h:'',k:'id',f:r=>r.lines?`<button class="xb" data-an="${r.id}">View</button>`:'<span class="pill ok">OK</span>'}],an,{all:1});
+ $$('#t-an [data-an]').forEach(b=>b.onclick=()=>{const x=an.find(y=>y.id===b.dataset.an);S.exf={n:x.n,f:x.f};S.view='data';drawView();scrollApp()});
+}
+
+/* ---------- Data intelligence ---------- */
+// [column, category, analytical value, meaning / reason]
+const FX=[
+ ['SR_NO','Row id','None','Export row counter — no business meaning.'],['ENTITY_CODE','Constant','None','Always VP: one company in the file.'],['TCODE','Classifier','High','Voucher series. Mapped to TNATURE above.'],['VRNO','Document','High','Voucher number — links lines of one document; used for traceability.'],['SLNO','Document','Medium','Line number inside a voucher.'],['VRDATE','Date','High','Transaction date — every period, trend and lag uses it.'],
+ ['DIV_CODE','Dimension','High','Division / unit.'],['ITEM_CODE','Key','High','Item — the unit of ABC / XYZ / FSN.'],['ITEM_NAME','Attribute','High','Item description.'],['PARENT_CODE','Reference','Low','Parent item on cut / derived items (739 lines).'],['OLDITEM_CODE','Dimension','High','Grade (304, 316 …).'],['UM','Unit','High','Stock unit — quantities only add up within one unit.'],
+ ['OTHER_DIV_CODE','Dimension','Medium','Counter-division on inter-unit transfers.'],['COST_CODE','Dimension','High','Cost centre of consumption.'],['DEPT_CODE','Dimension','High','Department — consumption owner.'],['PLANT_CODE','Dimension','Medium','Plant — blank on most non-issue lines; filled from godown master.'],['EQPT_CODE','Dimension','High','Equipment / machine — equipment-wise consumption.'],['MAKE_CODE','Attribute','Low','Size / length band or heat reference; mixed meanings.'],
+ ['REMARK','Text','Low','Free text, searchable only.'],['STOCK_TYPE','Classifier','Medium','R own stock, C consignment / customer, W other.'],['GODOWN_CODE','Dimension','High','Store location — godown imbalance.'],['BATCHNO','Key','High','Batch / heat — batch traceability.'],['REF_SLNO','Constant','None','Always "N.D." in this export.'],
+ ['PARTYQTY','Quantity','High','Supplier challan quantity — short / excess receipt check.'],['REACHEDQTY','Quantity','Medium','Quantity reached at gate; equals received on 99% of GRN lines.'],['AREACHEDQTY','Quantity','Low','Reached quantity in alternate unit.'],['QTYRECD','Quantity','High','Physical quantity in, stock unit — also the valuation quantity.'],['QTYISSUED','Quantity','High','Physical quantity out, stock unit — also the valuation quantity.'],['QTYBILLED','Quantity','High','Supplier-billed quantity — billed vs received check.'],
+ ['QTY1','Quantity','Low','Extra quantity; mostly 0 on sales / GRN.'],['QTY2','Empty','None','Blank on every line.'],['QTY3','Quantity','None','10 lines only, all 0.'],['QTY4','Quantity','Medium','Pieces count on pipes (M2M, ISTI, PROD).'],['NQTYRECD','Quantity','Low','Pieces received.'],['NQTYISSUED','Quantity','Low','Pieces issued.'],['NREACHEDQTY','Quantity','Low','Pieces reached.'],
+ ['PARTYRATE','Rate','High','Supplier / PO rate — rate variance vs GRN rate.'],['AUM','Unit','Medium','Alternate unit.'],['AQTYRECD','Quantity','Medium','Received qty in alternate unit (AQTY × AUMTOUM ≈ QTY).'],['AQTYISSUED','Quantity','Medium','Issued qty in alternate unit.'],['RATE_UM','Unit','Low','Unit the rate is quoted in.'],['RATE','Rate','High','Line rate.'],['ARATE','Rate','Low','Rate per alternate unit.'],['FC_RATE','Rate','Low','Foreign-currency / party rate copy; mirrors PARTYRATE on GRN.'],['AUMTOUM','Factor','Medium','Alternate → stock unit conversion.'],
+ ['IRATE','Rate','Low','Indent rate on 199 GRN lines.'],['IRATEI','Flag','Low','Indent rate indicator (P).'],['TAX_RATE','Tax','Medium','GST % (9 = CGST/SGST share, 2.5 …).'],['TAX_AMOUNT','Tax','Medium','GST amount.'],['TAX_ONAMOUNT','Value','High','Taxable value — sales value.'],['PROVRATE','Rate','Low','Provisional rate on GRN.'],['CRAMT','Value','High','Credit amount — GRN party amount = Σ AFIELD1–18.'],['DRAMT','Value','High','Debit amount — sales invoice amount; rate × qty on issues.'],
+ ['VALUATION_DATE','Date','Medium','When the issue was valued — valuation lag.'],['VALRECD','Value','High','Stock value received.'],['VALISSUED','Value','High','Stock value issued.'],['INSP_REMARK','Text','Low','QC remark / spec text.'],['INSPECTEDBY','User','Medium','QC inspector user id.'],['INSPECTEDDATE','Date','High','QC inspection date — inspection compliance.'],['NEXT_INSP_REQ_FLAG','Empty','None','Blank on every line.'],['NEXT_INSPECTEDBY','Empty','None','Blank on every line.'],['NEXT_INSPECTEDDATE','Date','Low','Filled on PROD / REJP only, equal to VRDATE — no re-inspection data.'],
+ ['EXPIRY_DATE','Empty','None','Blank on every line — expiry cannot be tracked.'],['ORDER_TCODE','Document','Medium','Order type (U purchase order, O sales / production order).'],['ORDER_VRNO','Document','High','PO / order number — procurement traceability.'],['ORDER_AMENDNO','Document','Low','PO amendment number.'],['ORDER_SLNO','Document','Low','Order line.'],['INDENT_TCODE','Document','Low','Indent type.'],['INDENT_VRNO','Document','High','Purchase indent — indent coverage.'],['INDENT_SLNO','Document','Low','Indent line.'],
+ ['REF1_TCODE','Document','Low','Reference 1 type (3 on issues / transfers).'],['REF1_VRNO','Document','Low','Reference 1 voucher.'],['REF1_SLNO','Document','Low','Reference 1 line.'],['REF2_TCODE','Document','Low','Reference 2 type.'],['REF2_VRNO','Document','Low','Reference 2 voucher.'],['REF2_SLNO','Document','Low','Reference 2 line.'],['REF3_TCODE','Document','Low','Reference 3 type.'],['REF3_VRNO','Document','Low','Reference 3 voucher.'],['REF3_SLNO','Empty','None','Blank on every line.'],
+ ['FLAG','Flag','Low','Status flag X / I / V — ERP-internal, meaning not documented.'],['APARTYQTY','Quantity','Low','Party quantity in alternate unit.'],['TNATURE','Classifier','High','Transaction nature — drives every classification.'],['ACC_YEAR','Constant','None','Always 26-27.'],['GST_CODE','Attribute','Low','HSN code.'],['ITEM_GROUP','Dimension','Medium','Item group code.'],['ITEM_GROUP_NAME','Dimension','High','Item group name.'],['ITEM_CATG','Dimension','Medium','Item category code.'],['ITEM_CLASS','Dimension','Medium','Item class (PIPE, TUBE …).'],['ITEM_SCH','Dimension','Low','Item schedule code.'],['EXCISE_TARIFF_CODE','Empty','None','Blank — pre-GST field.'],['ITEM_NATURE','Dimension','High','FG / RM / SM / SI / SC / TG / WA.'],['LENGTH','Attribute','None','14 lines only.'],['WIDTH','Attribute','Low','571 lines only.'],['STOCK_FLAG','Flag','Low','1 / 2 stock-effect flag, ERP-internal.']];
+for(let i=1;i<=18;i++)FX.push(['AFIELD'+i,'Tax / charge','Medium','Charge head '+i+' — see decode table.']);
+// AFIELD decode: inferred from ratios to taxable value and from how the heads add up to CRAMT / DRAMT
+const AFD=[[1,'Basic value','Both','≈ 100% of taxable value on GRN and sales lines','Confirmed'],[2,'Discount','Sales','Negative, about −3% of taxable','Inferred'],[3,'Freight / other charge','Both','Small positive share (0.4–3%); loaded into stock value on GRN','Inferred'],[4,'Packing / other charge','Both','Small positive share; loaded into stock value on GRN','Inferred'],[5,'Other charge','Both','Small positive share','Inferred'],[6,'VAT (non-GST) on GRN · unknown addition on sales','Both','6% on PNG gas GRNs; ~43% of basic on some export sales lines, included in taxable value','Unclear'],[8,'IGST 18%','Both','Exactly 18% of taxable','Confirmed'],[9,'GRN: CGST 9% · Sales: IGST 18% charged','Both','Exactly 9% (GRN) / 18% (sales) of taxable','Inferred'],[10,'CGST / SGST 9%','Both','Exactly 9% of taxable','Inferred'],[11,'SGST 9%','Sales','Exactly 9% of taxable, pairs with AFIELD10','Inferred'],[13,'Other charge (loaded to stock)','GRN','Up to 2.4%; part of stock value','Inferred'],[14,'Sales: IGST reversal (zero-rated / LUT) · GRN: other levy 2.36%','Both','Sales: always −AFIELD8 on the same line','Inferred'],[17,'Rounding / small levy','Both','Tiny amounts','Unclear'],[18,'Round-off','Both','Paise-level amounts on many lines','Inferred'],[7,'Not used','—','Zero on every line','—'],[12,'Not used','—','Zero on every line','—'],[15,'Not used (2 lines)','—','Rounding only','—'],[16,'Not used','—','Zero on every line','—']];
+function vFld(){
+ const tns=[...new Set(S.all.map(r=>r.tn))].sort((a,b)=>TNORD.indexOf(a)-TNORD.indexOf(b)),tcs=[...new Set(S.all.map(r=>r.tc))].sort(),cnt={};S.all.forEach(r=>{const k=r.tc+'|'+r.tn;cnt[k]=(cnt[k]||0)+1});
+ $('#t-map').innerHTML='<div class="tw"><table><thead><tr><th>TNATURE</th><th>Meaning</th><th>Basis</th><th>Direction</th>'+tcs.map(t=>`<th class="n">TCODE ${esc(t)}</th>`).join('')+'</tr></thead><tbody>'+tns.map(tn=>{const m=TNM[tn]||{};return `<tr><td><b class="code">${esc(tn)}</b></td><td>${esc(m.l||tn)}</td><td><span class="conf c${m.conf||3}">${m.conf===1?'Confirmed':m.conf===2?'Inferred':'Unclear'}</span></td><td>${m.dir==='in'?'In':m.dir==='out'?'Out':'In + out'}</td>`+tcs.map(t=>`<td class="n">${cnt[t+'|'+tn]?fn(cnt[t+'|'+tn]):'<span class="mut">·</span>'}</td>`).join('')+'</tr>'}).join('')+'</tbody></table></div><p class="note">TCODE G = goods receipts, S = sales, P = sales return, W = CNTI, Q = every internal stock journal (issues, production, transfers, adjustments).</p>';
+ tbl('t-qty',[{h:'Quantity',k:'a'},{h:'Column',k:'b',f:r=>'<span class="code">'+esc(r.b)+'</span>'},{h:'What it is',k:'c',wr:1}],[{a:'Physical',b:'QTYRECD / QTYISSUED',c:'Movement in the stock unit (UM). Used for every quantity KPI.'},{a:'Valuation',b:'QTYRECD / QTYISSUED',c:'Same as physical: VALRECD ÷ QTYRECD equals RATE on 1,905 of 1,954 GRN lines.'},{a:'Alternate',b:'AQTYRECD / AQTYISSUED + AUM',c:'Same movement in the alternate unit; AQTY × AUMTOUM ≈ QTY.'},{a:'Billed',b:'QTYBILLED',c:'Quantity on the supplier bill (GRN). Differs from received on ~11% of lines.'},{a:'Challan (party)',b:'PARTYQTY',c:'Quantity on the supplier challan. Differs from received on ~9% of lines.'},{a:'Reached',b:'REACHEDQTY',c:'Quantity at gate; equals received on 99% of lines.'},{a:'Pieces',b:'QTY4 / NQTY*',c:'Number of pieces (pipes) where tracked.'}],{all:1});
+ tbl('t-af',[{h:'Field',k:'a',f:r=>'<span class="code">AFIELD'+r.a+'</span>'},{h:'Decoded as',k:'b'},{h:'On',k:'c'},{h:'Evidence',k:'d',wr:1},{h:'Basis',k:'e',f:r=>`<span class="conf ${r.e==='Confirmed'?'c1':r.e==='Inferred'?'c2':'c3'}">${esc(r.e)}</span>`}],AFD.map(([a,b,c2,d,e])=>({a,b,c:c2,d,e})).sort((x,y)=>x.a-y.a),{all:1});
+ tbl('t-kd',[{h:'KPI',k:'n'},{h:'Formula',k:'fx',wr:1,f:r=>'<span class="code">'+esc(r.fx)+'</span>'},{h:'Source columns',k:'src',wr:1,f:r=>'<span class="code">'+esc(r.src)+'</span>'},{h:'Meaning',k:'why',wr:1},{h:'Current',k:'id',n:1,f:r=>kfmt(r,r.g())}],KPIS,{all:1});
+ const q=($('#fd-q').value||'').toLowerCase(),fv2=$('#fd-v').value;
+ tbl('t-fld',[{h:'#',k:'i',n:1},{h:'Field',k:'c',f:r=>'<span class="code">'+esc(r.c)+'</span>'},{h:'Category',k:'cat'},{h:'Fill',k:'fl',n:1,f:r=>r.fl==null?'–':(r.fl*100).toFixed(1)+'%'},{h:'Analytical value',k:'v',sv:r=>['High','Medium','Low','None'].indexOf(r.v),f:r=>`<span class="pill ${r.v==='High'?'ok':r.v==='Medium'?'bl':r.v==='None'?'hi':''}">${r.v}</span>`},{h:'Meaning / why no value',k:'d',wr:1}],
+  FX.map((x,i)=>({i:(S.cols.indexOf(x[0])+1)||'',c:x[0],cat:x[1],v:x[2],d:x[3],fl:S.cols.length?S.fill[x[0]]??null:null})).sort((a,b)=>(a.i||999)-(b.i||999)).filter(r=>(!q||(r.c+' '+r.d+' '+r.cat).toLowerCase().includes(q))&&(!fv2||r.v===fv2)),{all:1});
+}
+$('#fd-q').oninput=()=>vFld();$('#fd-v').onchange=()=>vFld();
+
+/* ---------- Transactions ---------- */
+const TXC=[{h:'Date',k:'t',f:r=>fd(r.t)},{h:'Type',k:'tn',f:r=>`<span title="${esc(tnl(r.tn))}">${esc(r.tn)}</span>`},{h:'Voucher',k:'vr'},{h:'Batch',k:'bt'},{h:'Item',k:'inm',wr:1,f:r=>esc(trunc(r.inm,70))+'<span class="tag">'+esc(r.ic)+'</span>'},{h:'UM',k:'um'},{h:'Qty in',k:'qr',n:1,f:r=>r.qr?fmt(r.qr):''},{h:'Qty out',k:'qi',n:1,f:r=>r.qi?fmt(r.qi):''},{h:'Value',k:'v',n:1,f:r=>r.v?fv(r.v):''},{h:'Godown',k:'gd',f:r=>`<span title="${esc(gdn(r.gd))}">${esc(r.gd)}</span>`},{h:'Dept',k:'dp'},{h:'Plant',k:'pl'},{h:'Cost centre',k:'cc'},{h:'Equipment',k:'eq'},{h:'PO',k:'ord'},{h:'Indent',k:'ind'}];
+function dataRows(){const q=($('#dt-q').value||'').toLowerCase().trim(),ex=S.exf;return S.rows.filter(r=>(!ex||ex.f(r))&&(!q||q.split(/\s+/).every(w=>r._s.includes(w))))}
+function vData(){const R=dataRows();$('#dt-s').textContent=fltText();$('#dt-c').textContent=fn(R.length)+' of '+fn(S.rows.length)+' lines';
+ $('#dt-x').innerHTML=S.exf?`<span class="chip"><b>Check</b><span>${esc(S.exf.n)}</span><button id="exf-x">×</button></span>`:'';if(S.exf)$('#exf-x').onclick=()=>{S.exf=null;vData()};tbl('t-dt',TXC,R,{ps:50})}
+let dtT;$('#dt-q').oninput=()=>{clearTimeout(dtT);dtT=setTimeout(()=>{S.page['t-dt']=0;vData()},220)};
+/* =====================================================================
+   Stock assistant — offline, rule-based, answers from S.rows only
+   ===================================================================== */
+const MEAS={
+ iss:{l:'Store consumption',m:1,ok:r=>r.tn==='ISSI',val:r=>r.vis,w:/(consum|store issue|stores|spend|spent|issued to dep|usage)/,dims:['DP','IG','CC']},
+ grn:{l:'Goods received (stock value)',m:1,ok:r=>r.tn==='GRNI',val:r=>r.vrc,w:/\b(purchase|purchased|grn|receipt|receipts|received|procure|procurement|bought|buying)\b/,dims:['IG','DIV','IT']},
+ wip:{l:'Issued to WIP',mt:1,ok:r=>r.tn==='ISSW'&&r.kg,val:r=>r.qi,w:/\b(wip|shop floor|production issue)\b/,dims:['IG','DP','GD']},
+ prod:{l:'Production receipts',mt:1,ok:r=>r.tn==='PROD'&&r.kg,val:r=>r.qr,w:/(production|produced|output)/,dims:['IG','PL','GD']},
+ sale:{l:'Sales despatch (taxable)',m:1,ok:r=>r.tn==='SALE',val:r=>r.tx,w:/\b(sale|sales|sold|despatch|dispatch)\b/,dims:['IG','GR','DIV']},
+ ist:{l:'Inter-unit transfers',m:1,ok:r=>r.tn==='ISTI',val:r=>r.vis,w:/(transfer|inter.?unit)/,dims:['DIV','IG']}
+};
+const mf=m=>m.mt?fmtMT:fv;
+const DIMW={DP:/\b(department|departments|dept|depts)\b/,IT:/\b(item|items|material|materials|sku|products?)\b/,GR:/\b(grades?)\b/,IG:/\b(item groups?|groups?|categor(y|ies))\b/,GD:/\b(godowns?|warehouses?|store locations?)\b/,PL:/\b(plants?)\b/,DIV:/\b(divisions?|units?)\b/,CC:/\b(cost cent(re|er)s?)\b/,EQ:/\b(equipment|machines?)\b/,DAY:/\b(days?|dates?)\b/};
+const PLU={DP:'departments',IT:'items',GR:'grades',IG:'item groups',GD:'godowns',PL:'plants',DIV:'divisions',CC:'cost centres',EQ:'equipment',DAY:'days'};
+const KAL={iss:/(store consumption|consumption value)/,grn:/(goods received|grn value)/,aIt:/(a.?class|abc)/,nmV:/(not moved|non.?moving|received.*not)/,ppv:/(price variation|rate variation|ppv)/,insp:/(inspect)/,ind:/(indent coverage|indent)/,abn:/(abnormal consumption|abnormal)/,rec:/(reconcil|break)/,bat:/(batches traced)/,net:/(net kg|net flow)/,it:/(items moved)/};
+function scopeOf(q){const sc=[],ql=' '+q.toLowerCase()+' ',cand={DIV:'div',GR:'gr',DP:'dp',PL:'pl',GD:'gd',IG:'ig',CC:'cc',EQ:'eq'};
+ for(const [k,f] of Object.entries(cand)){for(const v of new Set(S.all.map(r=>r[f]))){if(!v||v==='(blank)'||v.length<3)continue;const re=new RegExp('(^|[^a-z0-9])'+v.toLowerCase().replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'($|[^a-z0-9])');if(re.test(ql))sc.push([k,v])}}
+ return sc.filter(([k,v])=>!sc.some(([k2,v2])=>k2===k&&v2!==v&&v2.toLowerCase().includes(v.toLowerCase())&&v2.length>v.length))}
+function inScope(R,sc){if(!sc.length)return R;const g={};sc.forEach(([k,v])=>(g[k]=g[k]||new Set).add(v));return R.filter(r=>Object.entries(g).every(([k,s])=>s.has(r[F[k]])))}
+const scTxt=sc=>sc.length?' for '+sc.map(([k,v])=>LBL[k]+' '+dv(k,v)).join(', '):'';
+const srcLine=(R,cols)=>`<div class="src">${cols?'Columns: '+esc(cols)+' · ':''}${fn(R.length)} lines · ${esc(fltText())}</div>`;
+const tbH=(h,rows)=>'<table><thead><tr>'+h.map((x,i)=>`<th class="${i?'n':''}">${esc(x)}</th>`).join('')+'</tr></thead><tbody>'+rows.map(r=>'<tr>'+r.map((x,i)=>`<td class="${i?'n':''}">${x}</td>`).join('')+'</tr>').join('')+'</tbody></table>';
+function answer(q0){
+ const q=q0.toLowerCase().trim();if(!q||/^(hi|hello|help|what can you do|\?)/.test(q))return helpText();
+ if(/\b(supplier|vendor|party|customer)s?\b/.test(q))return 'This view has <b>no supplier or customer name</b> (no ACC_CODE / party column), so I will not guess one from another field. Rankings are possible by item, item group, grade, department, cost centre, equipment, godown, plant and division.';
+ const naHit=(/(opening|closing) stock|turnover|ageing|aging|dead stock|expiry|understock|overstock|excess stock|reorder|financial.?year|fy comparison|last year/.test(q)?NA[/(turnover|opening|closing)/.test(q)?0:/(ageing|aging|dead)/.test(q)?1:/(understock|overstock|excess|reorder)/.test(q)?2:/expiry/.test(q)?3:4]:null);
+ if(naHit&&!/(not moved|non.?moving|slow)/.test(q))return `<b>${esc(naHit[0])}</b> cannot be calculated from this file: ${esc(naHit[1])}. What would enable it: ${esc(naHit[2])}. Nothing has been estimated in its place.`+(/(dead|ageing|aging)/.test(q)?'<br>Closest available: <b>Received, not moved</b> on the Inventory health tab (items that came in during the period with no outward movement).':'');
+ if(/\b(filter|filters|slicer|applied|selection)\b/.test(q))return '<b>Current selection</b><br>'+esc(fltText())+'<br>'+fn(S.rows.length)+' lines in scope'+(S.prev.length?', '+fn(S.prev.length)+' in the comparison period.':'; no comparison period has data.');
+ if(/afield|charge head|tax field/.test(q))return '<b>AFIELD decode</b> (from line ratios and how heads add up):'+tbH(['Field','Meaning','Basis'],AFD.filter(x=>x[4]!=='—').map(x=>['AFIELD'+x[0],esc(x[1]),esc(x[4])]))+'GRN: CRAMT = Σ AFIELD1–18 on every line. Sales: DRAMT = Σ AFIELD1–18 on almost every line.';
+ const sc=scopeOf(q0),mk0=Object.keys(MEAS).find(k=>MEAS[k].w.test(q)),dim=Object.keys(DIMW).find(k=>DIMW[k].test(q)),scDim=sc.some(([k])=>k===dim);
+ const bq=S.rows.find(r=>r.bt.length>=5&&q0.toUpperCase().includes(r.bt.toUpperCase()));
+ if(bq||/\bbatch\b/.test(q)&&/(trace|track|follow|history|where)/.test(q)){if(!bq)return 'Give me the batch number, e.g. “trace batch '+esc((A('bat').L[0]||{}).k||'…')+'”.';S.view='trc';drawView();$('#bt-q').value=bq.bt;traceOne();const L=S.rows.filter(r=>r.bt===bq.bt);return `<b>Batch ${esc(bq.bt)}</b>: ${fn(L.length)} lines, path <span class="code">${esc([...new Set(L.map(r=>r.tn))].sort((a,b)=>TNORD.indexOf(a)-TNORD.indexOf(b)).join(' → '))}</span>, ${fd(Math.min(...L.map(r=>r.t)))} → ${fd(Math.max(...L.map(r=>r.t)))}. The timeline is open on the Batch trace tab.`+srcLine(L,'BATCHNO, TNATURE, VRDATE')}
+ if(/(record|records|lines behind|show (me )?(the )?(lines|records|transactions|entries)|list (the )?(lines|transactions)|drill)/.test(q)){sc.forEach(([k,v])=>S.sel[k].add(v));if(mk0)S.sel.TN.add({iss:'ISSI',grn:'GRNI',wip:'ISSW',prod:'PROD',sale:'SALE',ist:'ISTI'}[mk0]);S.view='data';render();scrollApp();return 'Opened <b>Transactions</b> with '+fn(S.rows.length)+' lines'+esc(scTxt(sc))+(mk0?' ('+esc(MEAS[mk0].l)+')':'')+'. Remove the chips at the top to undo.'}
+ if(/(concern|focus|priorit|attention|investigate|problem|risk|red flag|what should|action)/.test(q)&&!dim){const P=(S.PRI||priorities()).slice(0,5);return '<b>What management should look at</b><ul>'+P.map(p=>`<li><span class="sv ${p.sev}">${p.sev}</span> <b>${esc(p.t)}</b> — ${esc(p.data)} <i>Action:</i> ${esc(p.act)}${p.resp?' <i>(dept: '+esc(p.resp)+')</i>':''}</li>`).join('')+'</ul>'+srcLine(S.rows)}
+ if(/\b(abc|xyz|fsn|a.?class|b.?class|c.?class|fast.?moving)\b/.test(q)){const a=A('abc'),c=k=>a.L.filter(x=>x.abc===k);return `<b>ABC on store-issue value</b> (A = first 70%, B = next 20%, C = rest):`+tbH(['Class','Items','Value','Share'],['A','B','C'].map(k=>[k,fn(c(k).length),fv(c(k).reduce((s,x)=>s+x.v,0)),pc(c(k).reduce((s,x)=>s+x.v,0),a.T)]))+'Top A items: '+c('A').slice(0,5).map(x=>esc(trunc(x.inm,40))+' ('+fv(x.v)+')').join('; ')+'. XYZ uses the CV of '+a.bucket+'ly quantity (X ≤ 0.5, Y ≤ 1.0, Z above). FSN: F moved out on ≥ 25% of days, S less, N none.'+srcLine(S.rows.filter(r=>r.tn==='ISSI'),'ITEM_CODE, VALISSUED, QTYISSUED, VRDATE')}
+ if(/(not moved|non.?moving|slow.?moving|idle)/.test(q)){const nm=A('nm');return `<b>${fn(nm.length)} items</b> came in during the period with no outward movement, inward value ${fv(nm.reduce((s,x)=>s+x.vi,0))}.`+tbH(['Item','Qty in','Value'],nm.slice(0,6).map(x=>[esc(trunc(x.inm,40)),fmt(x.qi)+' '+esc(x.um),x.vi?fv(x.vi):'–']))+'<i>Not proof of dead stock</i>: this view has no stock balance. Slow movers (FSN = S): '+fn(A('fsn').L.filter(x=>x.fsn==='S').length)+' items.'+srcLine(S.rows,'QTYRECD, QTYISSUED, VALRECD, TNATURE')}
+ if(/(shortage|stock.?out|drawdown|running out)/.test(q)){const dd=A('dd');return `<b>${fn(dd.length)} items</b> went out faster than they came in.`+tbH(['Item','Net qty','Net value'],dd.slice(0,6).map(x=>[esc(trunc(x.inm,40)),fmt(x.net)+' '+esc(x.um),x.nv!=null?fv(x.nv):'–']))+'Whether this is a shortage depends on the opening stock, which this view does not carry.'+srcLine(S.rows,'QTYRECD, QTYISSUED')}
+ if(/(price|rate).*(variation|change|differ|spread|increase)|ppv/.test(q)){const p=A('ppv').filter(x=>!x.unit),u=A('ppv').filter(x=>x.unit);return `<b>Purchase price variation</b>: ${fn(p.length)} items bought 2+ times, exposure ${fv(p.reduce((s,x)=>s+x.ex,0))} over the best rate paid. Formula: Σ (unit rate − item's lowest unit rate) × qty. ${u.length?fn(u.length)+' items with rates more than 5× apart are left out as likely unit / entry errors.':''}`+tbH(['Item','Min','Max','Spread'],p.slice(0,6).map(x=>[esc(trunc(x.inm,36)),fmt(x.mn),fmt(x.mx),(x.sp*100).toFixed(0)+'%']))+'Unit rate = VALRECD ÷ QTYRECD per GRN line. RATE vs PARTYRATE differs on '+fn(A('prt').off.length)+' lines.'+srcLine(S.rows.filter(r=>r.tn==='GRNI'),'VALRECD, QTYRECD, RATE, PARTYRATE')}
+ if(/inspect|qc|quality check/.test(q)){const i=A('insp');return `<b>Inspection compliance</b>: ${i.ok!=null?(i.ok*100).toFixed(1)+'%':'–'} of inspected GRN lines within 3 days, average ${i.avg.toFixed(1)} days; ${fn(i.late)} late, ${fn(i.none)} not inspected.`+tbH(['Lag','GRN lines'],i.B.map(b=>[b.l,fn(b.n)]))+'Slowest item group: '+esc(i.ig[0]?i.ig[0].k+' ('+i.ig[0].avg.toFixed(1)+' days)':'–')+'.'+srcLine(S.rows.filter(r=>r.tn==='GRNI'),'VRDATE, INSPECTEDDATE')}
+ if(/forecast|projection|next month|predict/.test(q)){const f=A('fc');return f.ok?`<b>Store consumption forecast</b>: next 30 days ≈ ${fv(f.tot30)} at the period's run-rate, tilted by a robust trend of ${f.b>=0?'+':'−'}${fv(Math.abs(f.b))}/day (fit R² ${Math.max(0,f.r2).toFixed(2)}). Plain run-rate: ${fv(f.avg*30)}. ${f.r2<.3?'The fit is weak — daily issues are lumpy, so use this as a rough guide only.':''}`+srcLine(S.rows.filter(r=>r.tn==='ISSI'),'VALISSUED, VRDATE'):'A forecast needs at least 14 days in the selected period.'}
+ if(/(reconcil|valuation|does it add up|tally)/.test(q)){const r=A('rec');return '<b>Valuation reconciliation</b>'+tbH(['Check','Failing','Pass'],r.map(x=>[esc(x.n),fn(x.bad),x.ok==null?'–':(x.ok*100).toFixed(1)+'%']))+srcLine(S.rows)}
+ if(/\bwhy\b/.test(q))return whyAns(q,sc,mk0);
+ if(/(this (tab|page|section|view|screen)|chart|explain the dashboard)/.test(q))return viewText();
+ if(/(compare|comparison|versus|\bvs\b|previous|last week|growth|change)/.test(q)&&!/(top|highest|lowest)/.test(q))return cmpAns();
+ const kk=Object.keys(KAL).find(k=>KAL[k].test(q)),K=kk&&KPIS.find(x=>x.id===kk);
+ if(K&&/(what is|what's|what does|mean|how is|how do|calculat|formula|defin|explain|source|column)/.test(q)){const cur=K.g(),prv=prevVal(K),ch=kchg(K,cur,prv);return `<b>${esc(K.n)}</b><br>${esc(K.why)}<br><br><b>Formula:</b> <span class="code">${esc(K.fx)}</span><br><b>Source columns:</b> <span class="code">${esc(K.src)}</span><br><b>Current:</b> ${kfmt(K,cur)}${prv!=null?' · previous '+kfmt(K,prv)+' ('+ch.t+')':''}`+srcLine(S.rows)}
+ const rankW=/(top|highest|biggest|largest|most|bottom|lowest|least|smallest|rank|which|contribut|best|leading|worst)/.test(q);
+ if(rankW||(dim&&!scDim)){const mkey=mk0||'iss',m=MEAS[mkey],d=dim||m.dims[0],low=/(bottom|lowest|least|smallest)/.test(q),n=Math.min(25,+((q.match(/\b(\d{1,2})\b/)||[])[1])||5);
+  const R=inScope(S.rows,sc).filter(m.ok);if(!R.length)return 'No '+esc(m.l.toLowerCase())+' lines'+esc(scTxt(sc))+' in the current selection.';
+  const key=d==='DAY'?'t':F[d],L=grp(R,key,(x,r)=>x.v+=m.val(r)).sort((a,b)=>low?a.v-b.v:b.v-a.v),T=L.reduce((s,x)=>s+x.v,0)||1,top=L.slice(0,n),lab=k=>d==='DAY'?fd(k):dv(d,k);
+  return `<b>${low?'Lowest':'Top'} ${top.length} ${esc(PLU[d])} by ${esc(m.l.toLowerCase())}${esc(scTxt(sc))}</b>`+tbH([d==='DAY'?'Day':LBL[d],m.mt?'MT':'Value','Share'],top.map(x=>[esc(trunc(lab(x.k),40)),mf(m)(x.v),pc(x.v,T)]))+`Total ${mf(m)(T)} across ${fn(L.length)} ${esc(PLU[d])}.`+srcLine(R)}
+ if(mk0||sc.length){const m=MEAS[mk0||'iss'],R=inScope(S.rows,sc).filter(m.ok),P=inScope(S.prev,sc).filter(m.ok),v=R.reduce((s,r)=>s+m.val(r),0),pv=P.reduce((s,r)=>s+m.val(r),0),T=S.rows.filter(m.ok).reduce((s,r)=>s+m.val(r),0);
+  return `<b>${esc(m.l)}${esc(scTxt(sc))}:</b> ${mf(m)(v)}${sc.length?' — '+pc(v,T)+' of '+mf(m)(T):''}.${P.length?'<br>Previous period: '+mf(m)(pv):''}`+srcLine(R)}
+ return 'I could not match that to the data. Try:<ul><li>What should management investigate?</li><li>Top 5 departments by consumption</li><li>How is price variation exposure calculated?</li><li>Which items are A class?</li><li>Trace batch …</li><li>Is valuation reconciled?</li></ul>';
+}
+function helpText(){return 'I answer from the <b>filtered</b> item ledger only — offline, nothing leaves this browser. Ask about:<ul><li><b>KPIs</b>: meaning, formula, source columns</li><li><b>Classes</b>: ABC / XYZ / FSN</li><li><b>Rankings</b>: “top 10 cost centres by consumption”</li><li><b>Procurement</b>: price variation, inspection, indents</li><li><b>Health</b>: not moved, drawdown, forecast</li><li><b>Batches</b>: “trace batch …”</li><li><b>Checks</b>: reconciliation, anomalies, priorities</li><li><b>Records</b>: “show records behind consumption in UTILY”</li></ul>'}
+function cmpAns(){if(!S.prev.length)return 'No earlier data for the same number of days before '+fd(S.d1)+'. Pick <b>Last 7 days</b> or <b>Last 14 days</b> and ask again.';const pw=prevWin();return `<b>${fd(S.d1)}–${fd(S.d2)} vs ${fd(pw[0])}–${fd(pw[1])}</b>`+tbH(['KPI','Current','Previous','Change'],kpiRows(KPIS).map(({k,cur,prv,ch})=>[esc(k.n),kfmt(k,cur),kfmt(k,prv),`<span class="${ch.c}">${ch.t}</span>`]))+srcLine(S.rows)}
+function whyAns(q,sc,mk0){const m=MEAS[mk0||'iss'];if(!S.prev.length)return 'I need a comparison period to explain a change: pick <b>Last 7 days</b> or <b>Last 14 days</b>, then ask again.';
+ const R=inScope(S.rows,sc).filter(m.ok),P=inScope(S.prev,sc).filter(m.ok),a=R.reduce((s,r)=>s+m.val(r),0),b=P.reduce((s,r)=>s+m.val(r),0),f=mf(m),sd=/(down|drop|decreas|declin|fell|lower)/.test(q),su=/(\bup\b|increas|rise|rose|grow|higher)/.test(q);
+ let h=(sd&&a>b?'<i>Note: it actually went up.</i><br>':su&&a<b?'<i>Note: it actually went down.</i><br>':'')+`<b>${esc(m.l)}${esc(scTxt(sc))}:</b> ${f(a)} vs ${f(b)} (${b?((a-b)/Math.abs(b)*100>=0?'▲ ':'▼ ')+Math.abs((a-b)/b*100).toFixed(1)+'%':'new'}). <b>What moved most</b> <span class="fx">FACT</span>:`;
+ for(const d of m.dims.slice(0,2)){const ka=new Map(grp(R,F[d],(x,r)=>x.v+=m.val(r)).map(x=>[x.k,x.v])),kb=new Map(grp(P,F[d],(x,r)=>x.v+=m.val(r)).map(x=>[x.k,x.v]));const L=[...new Set([...ka.keys(),...kb.keys()])].map(k=>({k,d:(ka.get(k)||0)-(kb.get(k)||0)})).sort((x,y)=>Math.abs(y.d)-Math.abs(x.d)).slice(0,4);h+=tbH([LBL[d],'Change'],L.map(x=>[esc(trunc(dv(d,x.k),34)),`<span class="${x.d<0?'dn':'up'}">${x.d<0?'−':'+'}${f(Math.abs(x.d))}</span>`]))}
+ return h+'The business reason (breakdowns, orders, projects) is not in the ledger — <span class="hy">CHECK</span> with the departments above.'+srcLine(R)}
+const VIEWDESC={cmd:'KPI cards (hover for formula and source columns), the priority engine ranked by severity, daily receipts vs issues value, movement mix, a KG material-flow waterfall and plant in/out balance.',cls:'ABC on store-issue value, XYZ on weekly demand variability, FSN on outward-movement frequency, the ABC×XYZ policy matrix, the Pareto curve and the full item list.',con:'Store-issue trend with a straight-line 30-day projection, weekday pattern, department Pareto, equipment consumption, cost centre × item group heat map and consumption velocity with spikes.',pro:'Purchase price variation, GRN rate vs party rate, procurement frequency, QC inspection lag, PO / indent traceability and receipt-to-issue conversion.',inv:'Items received but not moved out, net drawdown, godown imbalance, high-value concentration and the analyses that need a stock balance.',trc:'Batch journeys (paths through transaction types) and a timeline for any batch.',val:'Reconciliation of value fields (CRAMT/DRAMT vs AFIELDs, VALRECD vs RATE …), issue-rate inconsistency, abnormal quantities and anomaly checks.',fld:'TCODE × TNATURE mapping, quantity types, AFIELD decode, KPI sources and all 112 fields with analytical value.',data:'Every filtered line with search; Excel gives all columns.'};
+const viewText=()=>`<b>${esc($('#nav button.on').firstChild.textContent)}</b><br>${esc(VIEWDESC[S.view])}<br><br>Showing ${fn(S.rows.length)} lines · ${esc(fltText())}.`;
+function say(who,html){const d=document.createElement('div');d.className='m '+who;d.innerHTML=html;$('#msgs').appendChild(d);$('#msgs').scrollTop=1e9}
+$('#fab').onclick=()=>{const a=$('#ai');a.hidden=!a.hidden;if(!a.hidden){if(!$('#msgs').children.length){say('b',helpText());$('#sug').innerHTML=['What should management investigate?','Which items are A class?','Top 5 departments by consumption','How is price variation exposure calculated?','Is valuation reconciled?','Explain this tab'].map(x=>`<button>${esc(x)}</button>`).join('')}$('#ai-q').focus()}};
+$('#ai-x').onclick=()=>$('#ai').hidden=true;
+$('#sug').onclick=e=>{const b=e.target.closest('button');if(b){$('#ai-q').value=b.textContent;$('#ai-f').requestSubmit()}};
+$('#ai-f').onsubmit=e=>{e.preventDefault();const q=$('#ai-q').value.trim();if(!q)return;say('u',esc(q));$('#ai-q').value='';let a;try{a=answer(q)}catch(err){console.error(err);a='Something went wrong: '+esc(err.message)}setTimeout(()=>say('b',a),140)};
+
+/* =====================================================================
+   Excel export
+   ===================================================================== */
+const UL=()=>'('+UN[S.unit]+')',SC=v=>v/S.unit;
+function dimSpec(d,mk){const m=MEAS[mk],R=S.rows.filter(m.ok),L=grp(R,F[d],(x,r)=>x.v+=m.val(r)).sort((a,b)=>b.v-a.v),T=L.reduce((s,x)=>s+x.v,0)||1;return {name:LBL[d]+' - '+mk,title:m.l+' by '+LBL[d],cols:[[LBL[d],'t'],[m.mt?'MT':'Value '+UL(),m.mt?'q':'v'],['Share','p'],['Lines','i']],rows:L.map(x=>[dv(d,x.k),m.mt?x.v/1000:SC(x.v),x.v/T,x.n]),total:1}}
+const KU=k=>k.f==='v'?UN[S.unit]:k.f==='mt'?'MT':k.f==='p'?'%':'count',KV=(k,v)=>v==null||!isFinite(v)?null:k.f==='v'?v/S.unit:k.f==='mt'?v/1000:v,KF=k=>k.f==='p'?'0.0%':k.f==='n'?'#,##0':'#,##0.00';
+function SPEC(key){
+ const [a,b,c]=key.split(':');
+ switch(a){
+  case 'kpi':{const R=kpiRows(KPIS);return {name:'KPIs',title:'KPI summary',cols:[['KPI','t'],['Unit','t'],['Current','k'],['Previous','k'],['Change %','p'],['Status','t'],['Formula','t'],['Source columns','t'],['Meaning','t']],rows:R.map(({k,cur,prv,ch})=>[k.n,KU(k),KV(k,cur),KV(k,prv),k.f!=='p'&&ch.d!=null?ch.d/100:null,ch.w,k.fx,k.src,k.why]),rf:R.map(({k})=>KF(k)),wide:[26,10,14,14,10,11,55,40,55]}}
+  case 'pri':return {name:'Priorities',title:'Management priority engine',cols:[['#','i'],['Severity','t'],['Issue','t'],['Supporting data (fact)','t'],['Impact','t'],['Recommended action','t'],['Responsible (from data)','t']],rows:(S.PRI||priorities()).map((p,i)=>[i+1,p.sev,p.t,p.data,p.imp,p.act,p.resp||'']),wide:[5,10,30,70,45,55,16]};
+  case 'trend':{const s=series(S.rows,bucket(),[r=>r.tn==='GRNI'?r.vrc:0,r=>r.tn==='ISSI'?r.vis:0,r=>r.tn==='ISSW'&&r.kg?r.qi:0]);return {name:'Trend',title:'Daily receipts and issues',cols:[['Period','t'],['Goods received '+UL(),'v'],['Store issues '+UL(),'v'],['Issued to WIP MT','q']],rows:s.labels.map((l,i)=>[l,SC(s.out[0][i]),SC(s.out[1][i]),s.out[2][i]/1000]),total:1}}
+  case 'tn':return {name:'Transactions',title:'Movement mix',cols:[['Code','t'],['Transaction','t'],['Lines','i'],['KG in','q'],['KG out','q'],['Line value '+UL(),'v']],rows:grp(S.rows,'tn',(x,r)=>{if(r.kg){x.kg+=r.qr;x.q+=r.qi}x.v+=r.v}).map(x=>[x.k,tnl(x.k),x.n,x.kg,x.q,SC(x.v)]),total:1};
+  case 'flow':{const f=flowSteps(S.rows);return {name:'Material flow',title:'Material flow (KG lines)',cols:[['Step','t'],['Code','t'],['MT','q']],rows:[...f.st.map(x=>[x.l,x.k,x.v/1000]),['Net change','',f.net/1000]]}}
+  case 'plant':return {name:'Plants',title:'Plant flow balance (KG)',cols:[['Plant','t'],['KG in','q'],['KG out','q'],['Net KG','q'],['Lines','i']],rows:A('pl').map(x=>[x.k,x.i,x.o,x.net,x.n]),total:1};
+  case 'cls':return {name:'Item classes',title:'ABC / XYZ / FSN by item',cols:[['Item code','t'],['Item','t'],['Group','t'],['UM','t'],['Issues','i'],['Qty','q'],['Value '+UL(),'v'],['Share','p'],['Cumulative','p'],['ABC','t'],['CV','q'],['XYZ','t'],['FSN','t'],['Top dept','t']],rows:clsRows().map(x=>[x.k,x.inm,x.ig,x.um,x.n,x.q,SC(x.v),x.sh,x.cum,x.abc,x.cv,x.xyz,x.fsn,x.dpt]),total:1};
+  case 'fc':{const f=A('fc');if(!f.ok)return null;return {name:'Forecast',title:'Store issue trend and 30-day projection (indicative)',cols:[['Date','d'],['Actual '+UL(),'v'],['Trend / forecast '+UL(),'v']],rows:[...f.y.map((v,i)=>[S.d1+i,SC(v),SC(f.fit[i])]),...f.fut.map((v,i)=>[S.d2+1+i,null,SC(v)])],notes:['Robust (Theil–Sen) trend on daily store-issue value. R² = '+f.r2.toFixed(3)+'. Indicative only.']}}
+  case 'd':return dimSpec(b,c);
+  case 'hm':{heat('t-hm',S.rows.filter(r=>r.tn==='ISSI'),'cc','ig',r=>r.vis,{rl:'Cost centre',cl:'Item group',fmt:vSh,rd:'CC',cd:'IG',nr:15,nc:9});const H=S.hm['t-hm'];return {name:'CC x item group',title:'Store issue value · cost centre × item group',cols:[['Cost centre \\ group','t'],...H.cols.map(c=>[String(c.k),'v']),['Total','v']],rows:H.rows.map(r=>[r.k,...H.cols.map(c=>SC(H.M[r.k+'\u0001'+c.k]||0)),SC(r.v)]),total:1,heat:1}}
+  case 'vel':return {name:'Velocity',title:'Consumption velocity',cols:[['Item code','t'],['Item','t'],['UM','t'],['Issues','i'],['Qty','q'],['Qty / day','q'],['Usual / week','q'],['Last 7 days','q'],['× usual','q'],['Abnormal','t'],['Value '+UL(),'v'],['Main dept','t']],rows:A('vel').map(x=>[x.k,x.inm,x.um,x.n,x.q,x.pd,x.pw,x.ql,x.ratio,x.ab?'Yes':'',SC(x.v),x.dpt]),total:1};
+  case 'ppv':return {name:'Price variation',title:'Purchase price variation',cols:[['Item code','t'],['Item','t'],['UM','t'],['GRNs','i'],['Min rate','r'],['Max rate','r'],['Avg rate','r'],['First rate','r'],['Last rate','r'],['First → last','p'],['Spread','p'],['Exposure '+UL(),'v']],rows:A('ppv').map(x=>[x.k,x.inm,x.um,x.n,x.mn,x.mx,x.avg,x.first,x.last,x.chg,x.sp,SC(x.ex)]),total:1};
+  case 'prt':return {name:'Rate vs party rate',title:'GRN lines where RATE ≠ PARTYRATE (> 1%)',cols:[['Date','d'],['GRN','t'],['Item code','t'],['Item','t'],['Qty','q'],['Party rate','r'],['GRN rate','r'],['Diff %','p'],['Effect (₹)','r']],rows:A('prt').off.map(r=>[r.t,r.vr,r.ic,r.inm,r.qr,r.prt,r.rt,r.d,(r.rt-r.prt)*r.qr]),total:1};
+  case 'freq':return {name:'Frequency',title:'Procurement frequency (3+ GRNs)',cols:[['Item code','t'],['Item','t'],['UM','t'],['GRNs','i'],['Days','i'],['Qty','q'],['Value '+UL(),'v'],['Avg per GRN '+UL(),'v']],rows:A('freq').map(x=>[x.k,x.inm,x.um,x.n,x.dd,x.q,SC(x.v),SC(x.avg)]),total:1};
+  case 'insp':{const i=A('insp');return {name:'Inspection',title:'GRN lines inspected after more than 3 days',cols:[['GRN date','d'],['GRN','t'],['Item','t'],['Group','t'],['Lag days','i'],['Value '+UL(),'v']],rows:i.lateL.map(r=>[r.t,r.vr,r.inm,r.ig,r.lag,SC(r.vrc)]),total:1}}
+  case 'trace':{const t=A('trace');return {name:'GRN without indent',title:'GRN lines without INDENT_VRNO',cols:[['Date','d'],['GRN','t'],['PO','t'],['Item','t'],['Value '+UL(),'v']],rows:t.noInd.map(r=>[r.t,r.vr,r.ord,r.inm,SC(r.vrc)]),total:1}}
+  case 'r2i':return {name:'Receipt to issue',title:'Receipt → issue conversion',cols:[['Item code','t'],['Item','t'],['UM','t'],['Received','q'],['Issued','q'],['Issue / receipt','p'],['Days to first issue','i']],rows:A('r2i').map(x=>[x.k,x.inm,x.um,x.qr,x.qi,x.ratio,x.lag])};
+  case 'nm':return {name:'Not moved',title:'Received, not moved out in the period',cols:[['Item code','t'],['Item','t'],['Group','t'],['UM','t'],['Qty in','q'],['Inward value '+UL(),'v']],rows:A('nm').map(x=>[x.k,x.inm,x.ig,x.um,x.qi,SC(x.vi)]),total:1};
+  case 'dd':return {name:'Drawdown',title:'Net drawdown items',cols:[['Item code','t'],['Item','t'],['UM','t'],['In','q'],['Out','q'],['Net','q'],['Net value '+UL(),'v']],rows:A('dd').map(x=>[x.k,x.inm,x.um,x.qi,x.qo,x.net,x.nv!=null?SC(x.nv):null]),total:1};
+  case 'gd':return {name:'Godowns',title:'Godown in / out (KG)',cols:[['Godown','t'],['Name','t'],['Plant','t'],['Department','t'],['Lines','i'],['KG in','q'],['KG out','q'],['Net KG','q']],rows:A('gd').map(x=>[x.k,x.nm,x.pl,x.dp,x.n,x.i,x.o,x.net]),total:1};
+  case 'hv':return {name:'High value',title:'Inward value by item',cols:[['Item code','t'],['Item','t'],['Inward value '+UL(),'v'],['Lines','i']],rows:A('hv').map(x=>[x.k,x.inm,SC(x.v),x.n]),total:1};
+  case 'bat':return {name:'Batches',title:'Batch summary',cols:[['Batch','t'],['Item (first seen)','t'],['Path','t'],['Lines','i'],['Items','i'],['First','d'],['Last','d'],['Days','i'],['KG in','q'],['KG out','q']],rows:A('bat').L.map(x=>[x.k,x.inm,x.path,x.n,x.items,x.f,x.l,x.span,x.kin,x.kout])};
+  case 'rec':return {name:'Reconciliation',title:'Valuation reconciliation',cols:[['Check','t'],['Rule','t'],['Source columns','t'],['Checked','i'],['Failing','i'],['Pass rate','p'],['Difference '+UL(),'v']],rows:A('rec').map(x=>[x.n,x.d,x.src,x.chk,x.bad,x.ok,SC(x.v)]),wide:[40,55,35,10,10,10,14]};
+  case 'an':return {name:'Anomalies',title:'Anomaly and data-quality checks',cols:[['Severity','t'],['Check','t'],['Rule','t'],['Source columns','t'],['Lines','i'],['% of lines','p'],['Value on lines '+UL(),'v']],rows:A('an').map(x=>[x.sev,x.n,x.d,x.src,x.lines,x.pct,SC(x.val)]),wide:[10,34,55,30,10,10,14]};
+  case 'rv':return {name:'Issue rate spread',title:'Store issues at > 10% rate spread',cols:[['Item code','t'],['Item','t'],['UM','t'],['Issues','i'],['Min','r'],['Max','r'],['Spread','p'],['Excess '+UL(),'v']],rows:A('rv').map(x=>[x.k,x.inm,x.um,x.n,x.mn,x.mx,x.sp,SC(x.ex)]),total:1};
+  case 'out':return {name:'Abnormal qty',title:'Line quantity ≥ 4× item median',cols:[['Date','d'],['Type','t'],['Voucher','t'],['Item','t'],['UM','t'],['Qty','q'],['Median','q'],['× median','q']],rows:A('out').map(r=>[r.t,r.tn,r.vr,r.inm,r.um,r.q,r.md,r.x])};
+  case 'data':{const R=dataRows();return {name:'Lines',title:'Transactions ('+R.length+' lines)',raw:1,total:1,cols:[['Date','d'],['TCODE','t'],['TNATURE','t'],['Voucher','t'],['Line','i'],['Division','t'],['Item code','t'],['Item','t'],['Grade','t'],['Item group','t'],['Nature','t'],['UM','t'],['Qty in','q'],['Qty out','q'],['Challan qty','q'],['Billed qty','q'],['Alt qty in','q'],['Alt qty out','q'],['Alt UM','t'],['Value (₹)','r'],['VALRECD (₹)','r'],['VALISSUED (₹)','r'],['Taxable (₹)','r'],['DRAMT (₹)','r'],['CRAMT (₹)','r'],['Rate','r'],['Party rate','r'],['Batch','t'],['Godown','t'],['Godown name','t'],['Dept','t'],['Plant','t'],['Cost centre','t'],['Equipment','t'],['PO','t'],['Indent','t'],['Inspected by','t'],['Stock type','t'],['Remark','t']],
+   rows:R.map(r=>[r.t,r.tc,r.tn,r.vr,r.sl,r.div,r.ic,r.inm,r.gr,r.ig,r.nat,r.um,r.qr,r.qi,r.pq,r.qb,r.aqr,r.aqi,r.aum,r.v,r.vrc,r.vis,r.tx,r.dr,r.cr,r.rt,r.prt,r.bt,r.gd,gdn(r.gd),r.dp,r.pl,r.cc,r.eq,r.ord,r.ind,r.ins,r.st,r.rm])}}
+ }return null;
+}
+function docSpecs(){return [{name:'Fields',title:'All fields · analytical value',cols:[['Field','t'],['Category','t'],['Fill %','p'],['Value','t'],['Meaning / why no value','t']],rows:FX.map(x=>[x[0],x[1],S.fill[x[0]]??null,x[2],x[3]]),wide:[22,14,9,9,80]},{name:'AFIELD decode',title:'AFIELD1–18 decoded',cols:[['Field','t'],['Decoded as','t'],['On','t'],['Evidence','t'],['Basis','t']],rows:AFD.map(x=>['AFIELD'+x[0],x[1],x[2],x[3],x[4]]),wide:[12,40,8,60,12]},{name:'Transaction codes',title:'TNATURE meaning',cols:[['Code','t'],['Meaning','t'],['Basis','t'],['Evidence','t']],rows:Object.entries(TNM).map(([k,v])=>[k,v.l,v.conf===1?'Confirmed':v.conf===2?'Inferred':'Unclear',v.why]),wide:[10,30,12,80]},{name:'Not possible',title:'Analyses that need more data',cols:[['Analysis','t'],['Why not','t'],['What would enable it','t']],rows:NA,wide:[36,60,60]}]}
+const SECS={con:['fc','d:DP:iss','d:CC:iss','d:EQ:iss','hm:cc','vel'],pro:['ppv','prt','freq','insp','trace','r2i'],inv:['nm','dd','gd','hv']};
+function specs(key){if(key.startsWith('sec:'))return SECS[key.slice(4)].flatMap(specs);if(key==='docs')return docSpecs();
+ if(key==='all')return [SPEC('kpi'),SPEC('pri'),SPEC('trend'),SPEC('tn'),SPEC('flow'),SPEC('plant'),SPEC('cls'),...Object.values(SECS).flat().map(SPEC),SPEC('bat'),SPEC('rec'),SPEC('an'),SPEC('rv'),SPEC('out'),SPEC('data'),...docSpecs()];const s=SPEC(key);return s?[s]:[]}
+const XF={v:'#,##0.00',q:'#,##0.000',p:'0.00%',i:'#,##0',r:'#,##0.00',d:'dd-mmm-yy',k:'#,##0.00'};
+function colL(n){let s='';n++;while(n){const m=(n-1)%26;s=String.fromCharCode(65+m)+s;n=Math.floor((n-1)/26)}return s}
+function addSheet(wb,sp,used){
+ let nm=sp.name.replace(/[\\\/\?\*\[\]:]/g,' ').slice(0,31),i=2;while(used.has(nm.toLowerCase()))nm=sp.name.slice(0,27)+' ('+(i++)+')';used.add(nm.toLowerCase());
+ const ws=wb.addWorksheet(nm,{views:[{state:'frozen',ySplit:4}]}),nc=sp.cols.length;
+ ws.mergeCells(1,1,1,Math.max(nc,4));const t=ws.getCell(1,1);t.value=sp.title;t.font={bold:true,size:14,color:{argb:'FFFFFFFF'}};t.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF14161B'}};t.alignment={vertical:'middle'};ws.getRow(1).height=26;
+ ws.mergeCells(2,1,2,Math.max(nc,4));const s=ws.getCell(2,1);s.value='Venus Pipes · Stock Management Intelligence · '+fltText()+' · generated '+new Date().toLocaleString('en-IN');s.font={italic:true,size:9,color:{argb:'FFC9CDD6'}};s.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF23262E'}};
+ const hr=ws.getRow(4);sp.cols.forEach(([h,ty],j)=>{const c=hr.getCell(j+1);c.value=h;c.font={bold:true,color:{argb:'FFFFFFFF'}};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF3D5BDB'}};c.alignment={vertical:'middle',wrapText:true,horizontal:ty==='t'?'left':'right'}});hr.height=30;
+ let mx=0;if(sp.heat)sp.rows.forEach(r=>r.slice(1,-1).forEach(v=>{if(v>mx)mx=v}));
+ sp.rows.forEach((r,ri)=>{const row=ws.getRow(5+ri);r.forEach((v,j)=>{const c=row.getCell(j+1),ty=sp.cols[j][1];c.value=v==null||(typeof v==='number'&&!isFinite(v))?null:v;if(XF[ty])c.numFmt=XF[ty];if(ty==='k'&&sp.rf)c.numFmt=sp.rf[ri];
+  if(ri%2&&!sp.raw)c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFF4F5F8'}};if(sp.heat&&j>0&&j<r.length-1&&mx&&v>0){const a=v/mx,ch=n=>Math.round(255-(255-n)*a*.8).toString(16).padStart(2,'0');c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FF'+ch(61)+ch(91)+ch(219)}};if(a>.55)c.font={color:{argb:'FFFFFFFF'}}}})});
+ const last=4+sp.rows.length;
+ if(sp.total&&sp.rows.length){const tr=ws.getRow(last+1);tr.getCell(1).value='Total';sp.cols.forEach(([h,ty],j)=>{const c=tr.getCell(j+1);if(j&&(ty==='v'||ty==='q'||ty==='i')&&!/rate|line$|days|median|× |usual|cv/i.test(h)){let tot=0;sp.rows.forEach(r=>tot+=+r[j]||0);c.value={formula:`SUBTOTAL(9,${colL(j)}5:${colL(j)}${last})`,result:tot};c.numFmt=XF[ty]}c.font={bold:true};c.fill={type:'pattern',pattern:'solid',fgColor:{argb:'FFDDE3F5'}}})}
+ if(sp.rows.length)ws.autoFilter={from:{row:4,column:1},to:{row:last,column:nc}};
+ sp.cols.forEach(([h,ty],j)=>{const w=(sp.wide&&sp.wide[j])||Math.min(48,Math.max(10,h.length+2,...sp.rows.slice(0,300).map(r=>{const v=r[j];return v==null?0:ty==='t'?String(v).length+1:12})));ws.getColumn(j+1).width=w;if(sp.wide&&ty==='t')ws.getColumn(j+1).alignment={wrapText:true,vertical:'top'}});
+ if(sp.notes){let r=last+(sp.total?3:2);sp.notes.forEach(n=>{ws.getCell(r++,1).value=n})}
+}
+async function exportX(key,btn){
+ if(!window.ExcelJS){alert('Excel library not loaded (needs internet the first time).');return}
+ const old=btn&&btn.innerHTML;if(btn){btn.disabled=true;btn.innerHTML='…'}
+ try{await tick();const wb=new ExcelJS.Workbook();wb.creator='Stock Management Intelligence';const used=new Set,L=specs(key).filter(Boolean);if(!L.length)throw new Error('Nothing to export');L.forEach(sp=>addSheet(wb,sp,used));
+  const buf=await wb.xlsx.writeBuffer(),a=document.createElement('a');a.href=URL.createObjectURL(new Blob([buf],{type:'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'}));a.download='Stock_Intelligence_'+(key==='all'?'Report':L[0].name.replace(/[^A-Za-z0-9]+/g,'_'))+'_'+iso(S.d1)+'_to_'+iso(S.d2)+'.xlsx';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+ }catch(e){console.error(e);alert('Excel export failed: '+e.message)}finally{if(btn){btn.disabled=false;btn.innerHTML=old}}
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.xb[data-x]');if(b&&!b.disabled)exportX(b.dataset.x,b)});
+$('#bx').onclick=()=>exportX('all',$('#bx'));
+
+/* ---------- standalone HTML report (filtered data, same look, live slicers) ---------- */
+const PK=['t','tc','tn','vr','sl','div','odiv','ic','inm','gr','um','cc','dp','plc','eq','gd','bt','ig','nat','cls','qr','qi','pq','qb','rq','aqr','aqi','aum','nqr','nqi','q4','vrc','vis','dr','cr','tx','ta','trt','rt','prt','rm','ord','ind','ins','mk','st','idt','vdt','af'];
+const BLK=['div','gr','um','cc','dp','eq','gd','ig','nat','cls','tn'];
+function pack(R){const D={},C={};for(const k of PK){if(k==='af'){C.af=R.map(r=>r.af||0);continue}const s=R.some(r=>typeof r[k]==='string');if(s){const ix=new Map,d=[];C[k]=R.map(r=>{const v=BLK.includes(k)&&r[k]==='(blank)'?'':(r[k]??'');let i=ix.get(v);if(i==null){i=d.length;d.push(v);ix.set(v,i)}return i});D[k]=d}else C[k]=R.map(r=>r[k]??null)}return {n:R.length,D,C}}
+function unpack(P){const out=new Array(P.n);for(let i=0;i<P.n;i++){const o={};for(const k of PK){const c=P.C[k];if(!c){o[k]=k==='af'?0:'';continue}o[k]=P.D[k]?P.D[k][c[i]]:c[i]}out[i]=mkRow(o)}return out}
+$('#bh').onclick=async()=>{const b=$('#bh'),lb=b.querySelector('.lbl'),old=lb.textContent;b.disabled=true;lb.textContent='Preparing…';
+ try{await tick();const doc=new DOMParser().parseFromString(PRISTINE.replace(/<!--vlive-->[\s\S]*?<!--\/vlive-->/,''),'text/html');const ds=doc.getElementById('smi-data');if(ds)ds.remove();
+  for(const sc of [...doc.querySelectorAll('script[src]')]){try{const t=await (await fetch(sc.src)).text();const n=doc.createElement('script');n.textContent=t.replace(/<\/script/gi,'<\\/script');sc.replaceWith(n)}catch(e){}}
+  const R=[...S.rows,...S.prev].sort((a,b)=>a.t-b.t);
+  const I={sel:Object.fromEntries(DIMS.map(([k])=>[k,[...S.sel[k]]])),d1:S.d1,d2:S.d2,per:S.per,unit:S.unit,view:S.view,theme:document.documentElement.getAttribute('data-theme'),file:S.file,gen:new Date().toISOString(),cols:S.cols,fill:S.fill,nraw:S.nraw,dmin:S.dmin,dmax:S.dmax,flt:fltText(),report:1};
+  const sc=doc.createElement('script');sc.id='smi-data';sc.textContent='window.__INIT='+JSON.stringify(I).replace(/</g,'\\u003c')+';window.__DATA='+JSON.stringify(pack(R)).replace(/</g,'\\u003c')+';';doc.head.insertBefore(sc,doc.head.firstChild);
+  const out='<!DOCTYPE html>\n'+doc.documentElement.outerHTML,a=document.createElement('a');a.href=URL.createObjectURL(new Blob([out],{type:'text/html'}));a.download='Stock_Intelligence_Report_'+iso(S.d1)+'_to_'+iso(S.d2)+'.html';document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},2000);
+ }catch(e){console.error(e);alert('HTML report failed: '+e.message)}finally{b.disabled=false;lb.textContent=old}};
+
+/* ---------- print / PDF ---------- */
+$('#bp').onclick=()=>{const keep=S.view;document.body.classList.add('pall');$('#rep-h').textContent='Stock Management Intelligence · '+fltText()+' · printed '+new Date().toLocaleString('en-IN');const anim=Chart.defaults.animation;Chart.defaults.animation=false;
+ const P=['cmd','cls','con','pro','inv','val'];$$('.view').forEach(v=>{v.hidden=!P.includes(v.id.slice(2))});P.forEach(k=>{try{VIEWS[k]()}catch(e){console.warn(e)}});setTimeout(()=>window.print(),400);
+ const done=()=>{document.body.classList.remove('pall');Chart.defaults.animation=anim;S.view=keep;drawView();window.removeEventListener('afterprint',done)};window.addEventListener('afterprint',done)};
+/* =====================================================================
+   Motion layer: ambient film, cinematic intro, animated briefing
+   All rendered live on canvas — no external video files, works offline.
+   ===================================================================== */
+const RM=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// flowing particle streams: material moving through the plant
+function streamField(cv,opt){
+ const ctx=cv.getContext('2d');let W,H,P=[],run=true,last=0;const dpr=Math.min(2,window.devicePixelRatio||1);
+ const size=()=>{W=cv.clientWidth||innerWidth;H=cv.clientHeight||innerHeight;cv.width=W*dpr;cv.height=H*dpr;ctx.setTransform(dpr,0,0,dpr,0,0)};size();addEventListener('resize',size);
+ const N=opt.n||70,cols=()=>document.documentElement.getAttribute('data-theme')==='light'?['37,99,235','124,58,237','5,150,105']:['91,157,255','167,139,250','52,211,153'];
+ for(let i=0;i<N;i++)P.push({x:Math.random(),y:Math.random(),v:.00025+Math.random()*.0006,a:Math.random()*6.28,l:.25+Math.random()*.75,c:i%3});
+ function frame(t){if(!run)return;requestAnimationFrame(frame);if(t-last<(opt.fps?1000/opt.fps:33))return;last=t;
+  ctx.clearRect(0,0,W,H);const C=cols(),al=opt.alpha||.35;
+  for(const p of P){const ang=Math.sin(p.y*6+t*.00012)*.6+Math.cos(p.x*4-t*.0001)*.4;p.x+=p.v*Math.cos(ang)*1.6;p.y+=p.v*Math.sin(ang);if(p.x>1.05)p.x=-.05;if(p.x<-.05)p.x=1.05;if(p.y>1.05)p.y=-.05;if(p.y<-.05)p.y=1.05;
+   const x=p.x*W,y=p.y*H,len=40*p.l,gx=x-Math.cos(ang)*len*1.6,gy=y-Math.sin(ang)*len;const g=ctx.createLinearGradient(gx,gy,x,y);g.addColorStop(0,`rgba(${C[p.c]},0)`);g.addColorStop(1,`rgba(${C[p.c]},${al*p.l})`);
+   ctx.strokeStyle=g;ctx.lineWidth=1.4*p.l;ctx.beginPath();ctx.moveTo(gx,gy);ctx.lineTo(x,y);ctx.stroke();ctx.fillStyle=`rgba(${C[p.c]},${al*p.l*1.4})`;ctx.beginPath();ctx.arc(x,y,1.3*p.l,0,6.28);ctx.fill()}
+  if(opt.grid){ctx.strokeStyle=document.documentElement.getAttribute('data-theme')==='light'?'rgba(20,24,40,.035)':'rgba(255,255,255,.025)';ctx.lineWidth=1;for(let gx=0;gx<W;gx+=64){ctx.beginPath();ctx.moveTo(gx,0);ctx.lineTo(gx,H);ctx.stroke()}for(let gy=0;gy<H;gy+=64){ctx.beginPath();ctx.moveTo(0,gy);ctx.lineTo(W,gy);ctx.stroke()}}
+ }
+ requestAnimationFrame(frame);
+ document.addEventListener('visibilitychange',()=>{if(document.hidden)run=false;else if(!run){run=true;requestAnimationFrame(frame)}});
+ return {stop(){run=false},start(){if(!run){run=true;requestAnimationFrame(frame)}}};
+}
+const AMB=RM?null:streamField($('#amb'),{n:56,alpha:.22,fps:30,grid:1});
+
+// cinematic intro: particles converge into a ring, title and headline numbers rise
+function intro(){
+ const box=$('#intro');if(RM||window.__INIT&&window.__INIT.report){box.remove();return}
+ const cv=$('#intro-c'),ctx=cv.getContext('2d'),dpr=Math.min(2,devicePixelRatio||1);let W=cv.width=innerWidth*dpr,H=cv.height=innerHeight*dpr;
+ const P=[...Array(420)].map(()=>{const a=Math.random()*6.283,r=Math.max(W,H)*(.6+Math.random()*.5);return {sx:W/2+Math.cos(a)*r,sy:H/2+Math.sin(a)*r,ta:Math.random()*6.283,c:Math.random()}});
+ const t0=performance.now();let alive=true;
+ (function f(t){if(!alive)return;const e=(t-t0)/1000;ctx.fillStyle='rgba(5,6,8,.28)';ctx.fillRect(0,0,W,H);
+  const R=Math.min(W,H)*.23,k=Math.min(1,e/1.8),ease=1-Math.pow(1-k,3),burst=e>3.4?Math.min(1,(e-3.4)/1.2):0;
+  for(const p of P){const tx=W/2+Math.cos(p.ta+e*.35)*R*(1+burst*1.6),ty=H/2+Math.sin(p.ta+e*.35)*R*.62*(1+burst*1.6),x=p.sx+(tx-p.sx)*ease,y=p.sy+(ty-p.sy)*ease;
+   ctx.fillStyle=p.c<.45?`rgba(91,157,255,${.85-burst*.7})`:p.c<.8?`rgba(167,139,250,${.8-burst*.7})`:`rgba(52,211,153,${.8-burst*.7})`;ctx.beginPath();ctx.arc(x,y,(1.1+p.c)*dpr,0,6.283);ctx.fill()}
+  const g=ctx.createRadialGradient(W/2,H/2,0,W/2,H/2,R*1.4);g.addColorStop(0,`rgba(61,139,255,${.10*ease})`);g.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=g;ctx.fillRect(0,0,W,H);
+  requestAnimationFrame(f)})(t0);
+ const end=()=>{if(!alive)return;alive=false;box.classList.add('out');setTimeout(()=>box.remove(),900)};
+ $('#intro-x').onclick=end;setTimeout(end,5600);addEventListener('keydown',function k(ev){if(ev.key==='Escape'||ev.key===' '){end();removeEventListener('keydown',k)}});
+}
+function introNumbers(){const n=$('#intro-n');if(!n)return;const M=A('meas'),items=[[fn(S.all.length),'ledger lines'],[fn(M.items.size),'items'],[fn(M.bat.size),'batches'],[fv(M.grn+M.iss),'valued flow']];
+ n.innerHTML=items.map(([v,l],i)=>`<div style="animation-delay:${2+i*.25}s"><b>${v}</b><small>${l}</small></div>`).join('');$('#intro-s').textContent=fd(S.d1)+' – '+fd(S.d2)+' · '+S.file}
+
+// animated management briefing — a short film assembled from the current data
+const FILM={i:0,play:true,T:null,dur:6500,sc:[],bg:null,t0:0,raf:0};
+function filmScenes(){
+ const M=A('meas'),a=A('abc'),P=(S.PRI||priorities()),R=S.rows,dp=grp(R.filter(r=>r.tn==='ISSI'),'dp',(x,r)=>x.v+=r.vis).sort((x,y)=>y.v-x.v).slice(0,6),ppv=A('ppv'),ins=A('insp'),tr=A('trace'),nm=A('nm');
+ const bars=(L,f,lab)=>{const mx=Math.max(...L.map(f),1);return '<div class="bars">'+L.map(x=>`<div class="br"><span>${esc(trunc(lab(x),34))}</span><i data-w="${(f(x)/mx*100).toFixed(1)}"></i><em>${fv(f(x))}</em></div>`).join('')+'</div>'};
+ const sevc={Critical:'#ef4444',High:'#fbbf24',Medium:'#5b9dff',Low:'#8d93a3'};
+ const S0=[
+  `<div class="k1">Stock management briefing · ${fd(S.d1)} – ${fd(S.d2)}</div><h3>The month in material</h3><div class="row">${[[fn(R.length),'ledger lines'],[fn(M.items.size),'items moved'],[fn(M.vch.size),'vouchers'],[fn(M.bat.size),'batches tracked']].map(([v,l],i)=>`<div class="cell" style="animation-delay:${.15*i}s"><b class="cnt" data-to="${String(v).replace(/,/g,'')}">${v}</b><small>${l}</small></div>`).join('')}</div>`,
+  `<div class="k1">Money in, money out</div><h3>Receipts vs consumption</h3><div class="row"><div class="cell"><small>Goods received</small><b>${fv(M.grn)}</b></div><div class="cell" style="animation-delay:.15s"><small>Store consumption</small><b>${fv(M.iss)}</b></div><div class="cell" style="animation-delay:.3s"><small>Net KG flow</small><b>${(M.kin-M.kout>=0?'+':'')+fmtMT(M.kin-M.kout)}</b></div><div class="cell" style="animation-delay:.45s"><small>Issued to WIP</small><b>${fmtMT(M.wip)}</b></div></div>`,
+  `<div class="k1">Where consumption goes</div><h3>Top departments by store issues</h3>${bars(dp,x=>x.v,x=>x.k)}`,
+  `<div class="k1">ABC classification</div><h3><span class="big">${a.L.filter(x=>x.abc==='A').length}</span> items carry 70% of consumption value</h3>${bars(a.L.slice(0,5),x=>x.v,x=>x.inm)}`,
+  `<div class="k1">Procurement discipline</div><h3>Rates, inspection, traceability</h3><div class="row"><div class="cell"><small>Price variation exposure</small><b>${fv(ppv.reduce((s,x)=>s+x.ex,0))}</b></div><div class="cell" style="animation-delay:.15s"><small>Inspected within 3 days</small><b>${ins.ok!=null?(ins.ok*100).toFixed(1)+'%':'–'}</b></div><div class="cell" style="animation-delay:.3s"><small>GRNs with indent</small><b>${pc(tr.n-tr.wi,tr.n)}</b></div><div class="cell" style="animation-delay:.45s"><small>Received, not moved</small><b>${fv(nm.reduce((s,x)=>s+x.vi,0))}</b></div></div>`
+ ];
+ P.slice(0,4).forEach((p,i)=>S0.push(`<div class="k1">Priority ${i+1} of ${P.length}</div><h3><span class="sev" style="background:${sevc[p.sev]}22;color:${sevc[p.sev]}">${p.sev}</span> ${esc(p.t)}</h3><div class="row"><div class="cell"><small>What the data shows</small><div style="font-size:15px;margin-top:6px">${esc(p.data)}</div></div><div class="cell" style="animation-delay:.2s"><small>Impact</small><div style="font-size:15px;margin-top:6px">${esc(p.imp)}</div></div><div class="cell" style="animation-delay:.4s"><small>Action${p.resp?' · '+esc(p.resp):''}</small><div style="font-size:15px;margin-top:6px">${esc(p.act)}</div></div></div>`));
+ S0.push(`<div class="k1">This week</div><h3>Actions for management</h3><div class="bars">${P.slice(0,5).map((p,i)=>`<div class="cell" style="animation-delay:${.15*i}s"><b style="font-size:16px">${i+1}. ${esc(p.act)}</b><small>${esc(p.t)}</small></div>`).join('')}</div><p style="color:#9aa0ae;font-size:12px;margin-top:16px">Built from ${fn(R.length)} filtered ledger lines · ${esc(fltText())}</p>`);
+ return S0;
+}
+function filmShow(i){
+ FILM.i=Math.max(0,Math.min(FILM.sc.length-1,i));$('#film-s').innerHTML=`<div class="scene">${FILM.sc[FILM.i]}</div>`;
+ requestAnimationFrame(()=>setTimeout(()=>$$('#film-s .br i').forEach(b=>b.style.width=b.dataset.w+'%'),120));
+ $$('#film-s .cnt').forEach(e=>{const to=+e.dataset.to;if(!isFinite(to))return;const t0=performance.now();const st=t=>{const p=Math.min(1,(t-t0)/1200);e.textContent=fn(to*(1-Math.pow(1-p,3)));if(p<1)requestAnimationFrame(st)};requestAnimationFrame(st)});
+ $('#fm-c').textContent=(FILM.i+1)+' / '+FILM.sc.length;FILM.t0=performance.now();
+}
+function filmTick(){cancelAnimationFrame(FILM.raf);const pr=$$('#fm-pr i b');const step=t=>{if($('#film').hidden)return;pr.forEach((b,j)=>b.style.width=j<FILM.i?'100%':j>FILM.i?'0':(FILM.play?Math.min(100,(t-FILM.t0)/FILM.dur*100):parseFloat(b.style.width)||0)+'%');
+  if(FILM.play&&t-FILM.t0>=FILM.dur){if(FILM.i<FILM.sc.length-1)filmShow(FILM.i+1);else{FILM.play=false;$('#fm-t').textContent='↺'}}FILM.raf=requestAnimationFrame(step)};FILM.raf=requestAnimationFrame(step)}
+function filmOpen(){FILM.sc=filmScenes();$('#fm-pr').innerHTML=FILM.sc.map(()=>'<i><b></b></i>').join('');$('#film').hidden=false;FILM.play=true;$('#fm-t').textContent='❚❚';
+ if(!FILM.bg&&!RM)FILM.bg=streamField($('#film-c'),{n:90,alpha:.5,fps:40});else if(FILM.bg)FILM.bg.start();filmShow(0);filmTick()}
+function filmClose(){$('#film').hidden=true;cancelAnimationFrame(FILM.raf);if(FILM.bg)FILM.bg.stop()}
+$('#bplay').onclick=filmOpen;$('#fm-x').onclick=filmClose;$('#fm-n').onclick=()=>filmShow(FILM.i+1);$('#fm-p').onclick=()=>filmShow(FILM.i-1);
+$('#fm-t').onclick=()=>{if(!FILM.play&&FILM.i===FILM.sc.length-1){filmShow(0)}FILM.play=!FILM.play;$('#fm-t').textContent=FILM.play?'❚❚':'▶';if(FILM.play)FILM.t0=performance.now()-(parseFloat(($$('#fm-pr i b')[FILM.i]||{style:{}}).style.width)||0)/100*FILM.dur};
+document.addEventListener('keydown',e=>{if($('#film').hidden)return;if(e.key==='Escape')filmClose();else if(e.key==='ArrowRight')filmShow(FILM.i+1);else if(e.key==='ArrowLeft')filmShow(FILM.i-1);else if(e.key===' '){e.preventDefault();$('#fm-t').click()}});
+
+/* ---------- theme, unit, period, new data ---------- */
+function setTheme(t){document.documentElement.setAttribute('data-theme',t);try{localStorage.setItem('smi-theme',t)}catch(e){}if(S.all.length)drawView()}
+$('#th').onclick=()=>setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark');
+$('#unit').onclick=e=>{const b=e.target.closest('button');if(!b)return;S.unit=+b.dataset.u;$$('#unit button').forEach(x=>x.classList.toggle('on',x===b));if(S.all.length){labels();drawView()}};
+$('#per').onclick=e=>{const b=e.target.closest('button');if(b&&S.all.length)setPeriod(b.dataset.p)};
+const dIn=()=>{const a=$('#d1').value,b=$('#d2').value;if(!a||!b)return;const x=d2s(new Date(a+'T00:00')),y=d2s(new Date(b+'T00:00'));if(x>y)return;S.per='';S.d1=x;S.d2=y;render()};
+$('#d1').onchange=dIn;$('#d2').onchange=dIn;
+$('#f').onchange=e=>{load(e.target.files[0]);e.target.value=''};
+document.addEventListener('dragover',e=>e.preventDefault());document.addEventListener('drop',e=>{e.preventDefault();if(e.dataTransfer.files[0])load(e.dataTransfer.files[0])});
+
+function start(rows,name){
+ S.all=rows;S.file=name;S.sort={};S.page={};S.exf=null;S.NM={};let mn=Infinity,mx=-Infinity;for(const r of rows){S.NM[r.ic]=r.inm;if(r.t<mn)mn=r.t;if(r.t>mx)mx=r.t}
+ S.dmin=mn;S.dmax=mx;DIMS.forEach(([k])=>S.sel[k]=new Set());$('#d1').min=$('#d2').min=iso(mn);$('#d1').max=$('#d2').max=iso(mx);
+ $('#sub').textContent=name+' · '+rows.length.toLocaleString('en-IN')+' lines · '+fd(mn)+' – '+fd(mx);buildSlicers();
+ const I=window.__INIT;
+ if(I&&!S._started){S.cols=I.cols||S.cols;S.fill=I.fill||S.fill;S.nraw=I.nraw||rows.length;if(I.dmin)S.dmin=I.dmin;if(I.dmax)S.dmax=I.dmax;S.unit=I.unit||S.unit;$$('#unit button').forEach(x=>x.classList.toggle('on',+x.dataset.u===S.unit));
+  DIMS.forEach(([k])=>(I.sel&&I.sel[k]||[]).forEach(v=>S.sel[k].add(v)));S.view=I.view||'cmd';S.per=I.per||'all';S.d1=I.d1??S.dmin;S.d2=I.d2??S.dmax;$('#d1').value=iso(S.d1);$('#d2').value=iso(S.d2);
+  if(I.report){$('#sub').textContent='Report · '+I.file+' · generated '+new Date(I.gen).toLocaleString('en-IN')+' · '+(I.flt||'');$('#bu').hidden=true}
+  S._started=1;render();return}
+ S._started=1;setPeriod('all');
+}
+if(window.__DATA){intro();busy('Opening stock intelligence…','',40);setTimeout(()=>{try{start(unpack(window.__DATA),(window.__INIT||{}).file||'Item ledger');introNumbers()}catch(e){console.error(e);alert('Could not open the data: '+e.message)}finally{busy(false)}},40)}
+else{$('#intro')&&$('#intro').remove();$('#sub').textContent='No data embedded — use “New data” to load the item ledger export.'}
+</script>
+</body>
+</html>

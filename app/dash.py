@@ -21,6 +21,7 @@ import threading
 import time
 from zoneinfo import ZoneInfo
 
+from . import dash_access  # per-user dashboard rights
 from . import config, store, vendor
 
 log = logging.getLogger("veronica.dash")
@@ -33,7 +34,7 @@ DASHBOARDS = {
                       "Black Bar → Bright Bar · Bright Bar → Hollow · Hollow → Seamless"),
     "scrap-mis": ("scrap_mis_report", "scrap_mis", "Scrap MIS",
                   "Welded · L-Saw · Seamless · Slitting · Final cutting · M2M"),
-    "sales-order": ("sale_order_dashboard", "sales_order", "Sales Order MIS",
+    "sales-order": ("sale_order_dashboard", "sales_order", "Sale Order/POL MIS Dashboard",
                     "Order book · pending · late delivery · SP Matrix · customers · grades"),
     "issue": ("issue_dashboard", "issue", "Issue / Costing",
               "Store issues · plant · department · cost centre · equipment · items"),
@@ -41,9 +42,22 @@ DASHBOARDS = {
                        "Sale invoices · MT · ₹ Cr · realisation · month · customer · grade · product (admin / manager)"),
     "director-mis": ("director_mis", "director_mis", "Director MIS",
                      "All reports analysed together · health by area · cross-department ratios · biggest changes (directors / admin)"),
+    "stock-mis": ("stock_mis_dashboard", "stock_mis", "Stock MIS Dashboard",
+                  "Groupwise stock on hand · division · item nature · item group · godown · grade · finish"),
+    "machine-capacity": ("machine_capacity_vs_actual", "machine_capacity", "Machine Capacity vs Actual Production",
+                         "Pilgers · draw benches · plant-wise capacity vs actual MTR / MT · utilisation"),
+    "stock-intel": ("stock_intelligence", "stock_intel", "Stock Management Intelligence",
+                    "Item ledger · ABC/XYZ/FSN · consumption · procurement · batches · valuation checks · briefing"),
+    "nexus": ("venus_nexus", "nexus", "VENUS NEXUS",
+              "One view of the company · dispatch map · exports · material journey · production · order book · money flow"),
+    "fitting-pl": ("fitting_trading_pl", "fitting_pl", "Fitting Trading P&L",
+                   "Trading fittings (GOLIA) · opening · purchase · sales · closing · profit / loss by CS / SS item type"),
+    "tubing-prod": ("tubingprod", "tubing_prod", "Seamless & BA Production + Scrap",
+                    "Power BI Seamless(Pipe_Tube_BA) · production · scrap % · job cards · Plant › item group › process × FINAL / INTER"),
 }
-FY_DEFAULT = {"sales-dispatch"}       # month-wise reports: the plain link opens the financial year to date
-SUMMARY_ONLY = {"director-mis"}       # built from the other dashboards - left out of the home-screen briefing
+FY_DEFAULT = {"sales-dispatch", "machine-capacity", "nexus", "tubing-prod"}       # month-wise reports: the plain link opens the financial year to date
+SNAPSHOT = {"stock-mis"}            # stock as on now: no period form
+SUMMARY_ONLY = {"director-mis", "nexus", "fitting-pl"}       # built from the other dashboards - left out of the home-screen briefing
 
 
 # ------------------------------------------------------------------ signed links
@@ -160,7 +174,7 @@ def briefing(user: dict) -> dict:
         if name in SUMMARY_ONLY:
             continue
         sk = store.get_skill(skill)
-        if not sk or not store.skill_allowed(sk, user) or missing_views(sk):
+        if not sk or not dash_access.ok(user, name, sk) or missing_views(sk):
             continue
         try:
             _, meta = build(user, name, None)
@@ -201,7 +215,7 @@ def build(user: dict, name: str, ym: str | None, unit: str = "kg", division: str
     sk = store.get_skill(skill_name)
     if not sk:
         raise PermissionError(f"The report /{skill_name} is not loaded yet (run seed-skills).")
-    if not store.skill_allowed(sk, user):
+    if not dash_access.ok(user, name, sk):
         from . import security
         security.denied(user, "dashboard_blocked", f"dashboard {title}", "web")
         raise PermissionError("This dashboard is not in your access. Please contact your admin.")
@@ -214,6 +228,7 @@ def build(user: dict, name: str, ym: str | None, unit: str = "kg", division: str
         d_from, d_to = dt.date(t.year if t.month >= 4 else t.year - 1, 4, 1).isoformat(), t.isoformat()
     d1, d2, ym = custom_range(d_from, d_to) or month_range(ym)
     role = agent.effective_role(user)
+    role["allowed_tables"] = list(role.get("allowed_tables") or []) + dash_access.extra_tables(user)   # views of dashboards granted to this user
     division = role.get("division_lock") or division                  # locked users: their division only
     lines = role.get("line_lock") or []
     plants = role.get("plant_lock") or []
@@ -233,7 +248,7 @@ def build(user: dict, name: str, ym: str | None, unit: str = "kg", division: str
     meta = {"label": out["label"], "kpis": out["kpis"], "checks": out["checks"], "ym": ym,
             "d1": d1.isoformat(), "d2": d2.isoformat(), "today": dt.datetime.now(ZoneInfo(config.TIMEZONE)).date().isoformat(),
             "built": dt.datetime.now(ZoneInfo(config.TIMEZONE)).strftime("%d-%m-%Y %H:%M"),
-            "seconds": round(time.time() - t0, 1)}
+            "seconds": round(time.time() - t0, 1), "snapshot": bool(out.get("snapshot"))}
     if out.get("proof") and hasattr(eng, "proof_html"):
         meta["proof_html"] = eng.proof_html(out["proof"])
         meta["data_read"] = out["proof"].get("loaded_at", "")
@@ -244,6 +259,24 @@ def build(user: dict, name: str, ym: str | None, unit: str = "kg", division: str
             _cache.pop(k, None)
     log.info("dashboard %s %s..%s (%s) built in %.1fs for %s", name, d1, d2, division, meta["seconds"], user["name"])
     return page, meta
+
+
+def live_proof(user: dict, name: str, spec: dict) -> dict:
+    """Live database check behind the dashboard's Proof panel (same access rules as opening the dashboard)."""
+    from . import agent
+    from . import engines as _engines
+    if name not in DASHBOARDS:
+        raise PermissionError("unknown dashboard")
+    skill_name, eng_name, title, _ = DASHBOARDS[name]
+    sk = store.get_skill(skill_name)
+    if not sk or not dash_access.ok(user, name, sk):
+        raise PermissionError("This dashboard is not in your access.")
+    eng = _engines.load().get(eng_name)
+    if not eng or not hasattr(eng, "proof_live"):
+        raise PermissionError("Live proof is not available for this dashboard.")
+    role = agent.effective_role(user)
+    role["allowed_tables"] = list(role.get("allowed_tables") or []) + dash_access.extra_tables(user)   # views of dashboards granted to this user
+    return eng.proof_live(role["allowed_tables"], spec)
 
 
 _IN = "background:#06213d;color:#e8f6ff;border:1px solid #1e5a8a;border-radius:6px;padding:3px 6px;font:600 12px Segoe UI,system-ui,sans-serif;color-scheme:dark"
@@ -257,7 +290,7 @@ def _stamp(page: bytes, title: str, meta: dict) -> bytes:
            f'background:linear-gradient(90deg,#071a33,#0b2c52);border-bottom:1px solid #1e5a8a">'
            f'<span style="color:#7fd6ff;letter-spacing:.14em">● LIVE</span><span>{html.escape(title)} · {html.escape(meta["label"])}</span>'
            f'<span style="opacity:.75;font-weight:500">refreshed {meta["built"]}{(" · data read " + meta["data_read"][-8:-3]) if meta.get("data_read") else ""} · {"✅ totals checked" if ok else "⚠️ check totals"}</span>'
-           f'<form onsubmit="var u=new URL(location.href);u.searchParams.delete(\'month\');u.searchParams.delete(\'go\');'
+           f'<form onsubmit="var u=new window.URL(location.href);u.searchParams.delete(\'month\');u.searchParams.delete(\'go\');'
            f'u.searchParams.set(\'from\',this.f.value);u.searchParams.set(\'to\',this.t.value);location.href=u.toString();return false" '
            f'style="margin-left:auto;display:flex;gap:6px;align-items:center;font-weight:500">'
            f'<span style="opacity:.8">Period</span>'
@@ -265,7 +298,7 @@ def _stamp(page: bytes, title: str, meta: dict) -> bytes:
            f'<span style="opacity:.6">to</span>'
            f'<input name="t" type="date" required value="{meta["d2"]}" max="{meta["today"]}" style="{_IN}">'
            f'<button type="submit" style="{_IN};cursor:pointer;background:#1b6fd1;border-color:#3b8cff;color:#fff;font-weight:700">Go</button></form>'
-           + (f'<button type="button" onclick="var p=document.getElementById(\'vproofp\');p.style.display=p.style.display==\'block\'?\'none\':\'block\'" '
+           + (f'<button type="button" onclick="if(window.MIS_proof){{MIS_proof();return}}var p=document.getElementById(\'vproofp\');p.style.display=p.style.display==\'block\'?\'none\':\'block\'" '
               f'style="{_IN};cursor:pointer;background:#0f3d24;border-color:#2fbf71;color:#bff5d6;font-weight:700">🔎 Proof</button>'
               if meta.get("proof_html") else "")
            + f'<a href="javascript:history.back()" style="color:#9fe3ff;text-decoration:none">← All dashboards</a></div>'
@@ -277,9 +310,12 @@ def _stamp(page: bytes, title: str, meta: dict) -> bytes:
               f'#vproofp code{{color:#9fe3ff}}</style>'
               f'<div style="float:right;cursor:pointer" onclick="this.parentNode.style.display=\'none\'">✕</div>'
               f'{meta["proof_html"]}</div>' if meta.get("proof_html") else ""))
+    if meta.get("snapshot"):                                 # stock snapshot: no period to choose
+        import re as _re
+        bar = _re.sub(r"<form onsubmit=.*?</form>", '<span style="margin-left:auto;opacity:.8;font-weight:500">Stock as on now · reopen to refresh</span>', bar, count=1, flags=_re.S)
     t = vendor.localize(page.decode("utf-8"))               # charts / fonts from VERONICA herself, not the internet
     i = t.find(">", t.lower().find("<body")) + 1
-    return (t[:i] + bar + t[i:]).encode("utf-8")
+    return (t[:i] + "<!--vlive-->" + bar + "<!--/vlive-->" + t[i:]).encode("utf-8")
 
 
 # ------------------------------------------------------------------ index page
@@ -299,21 +335,60 @@ a{{display:inline-block;margin-top:12px;padding:9px 16px;border-radius:12px;back
 </style></head><body><div class="c"><h1>{html.escape(title)}</h1>{body}<a href="javascript:location.reload()">Try again</a> &nbsp; <a href="javascript:history.back()" style="background:none;border:1px solid rgba(120,200,255,.35);color:#cfe7ff">← Back</a></div></body></html>"""
 
 
+# ------------------------------------------------------------------ dashboards page: personal card order
+_ORDER_FILE = config.BASE_DIR / "data" / "dash_order.json"
+_order_lock = threading.Lock()
+
+
+def get_order(user: dict) -> list[str]:
+    try:
+        return list(json.loads(_ORDER_FILE.read_text(encoding="utf-8")).get(str(user["id"]), []))
+    except Exception:
+        return []
+
+
+def set_order(user: dict, names: list[str]) -> list[str]:
+    names = [n for n in dict.fromkeys(names or []) if n in DASHBOARDS]
+    with _order_lock:
+        try:
+            data = json.loads(_ORDER_FILE.read_text(encoding="utf-8"))
+        except Exception:
+            data = {}
+        if names:
+            data[str(user["id"])] = names
+        else:
+            data.pop(str(user["id"]), None)
+        _ORDER_FILE.parent.mkdir(parents=True, exist_ok=True)
+        tmp = _ORDER_FILE.with_suffix(".tmp")
+        tmp.write_text(json.dumps(data, indent=1), encoding="utf-8")
+        tmp.replace(_ORDER_FILE)
+    return names
+
+
+THM = ('<svg width="13" height="13" viewBox="0 0 24 24" style="vertical-align:-2px"><circle cx="12" cy="12" r="9" fill="none" '
+       'stroke="currentColor" stroke-width="2"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/></svg>')
+
+
 def index_page(user: dict, k: str) -> str:
     from . import agent
     lock = agent.effective_role(user).get("division_lock") or ""
-    rows = []
+    subs_all = globals().get("DIV_SUBS", {})
+    snap = globals().get("SNAPSHOT", set())
+    fyd = globals().get("FY_DEFAULT", set())
+    cards = []
     for name, (skill, _, title, sub) in DASHBOARDS.items():
-        sub = DIV_SUBS.get(lock, {}).get(name, sub)
+        sub = subs_all.get(lock, {}).get(name, sub)
         sk = store.get_skill(skill)
-        if not sk or not store.skill_allowed(sk, user):
+        if not sk or not dash_access.ok(user, name, sk):
             continue
+        tools = ('<div class="ar" aria-label="Move"><button type="button" class="up" title="Move up">▲</button>'
+                 '<button type="button" class="dn" title="Move down">▼</button><span class="hd" title="Drag">⠿</span></div>')
         miss = missing_views(sk)
         if miss:                                   # not synced yet: hidden from everyone except admins
             if store.get_role(user["role"]).get("is_admin"):
-                rows.append(f'<section style="opacity:.55"><div class="t"><h2>{html.escape(title)} <small style="color:#d7b36a">· admin only · waiting for data</small></h2>'
-                            f'<p>{html.escape(", ".join(miss))} is not in the ERP replica yet. Other users do not see this card until the sync copies it '
-                            f'(run SYNC_ISSUE_NOW.bat or wait for the daily sync).</p></div></section>')
+                cards.append((name, f'<section data-n="{html.escape(name)}" style="opacity:.55">{tools}<div class="t"><h2>{html.escape(title)} <small style="color:var(--gold)">· admin only · waiting for data</small></h2>'
+                                    f'<p>{html.escape(", ".join(miss))} is not in the ERP replica yet. Other users do not see this card until the sync copies it '
+                                    f'(run SYNC_ISSUE_NOW.bat or wait for the daily sync).</p></div></section>'))
             continue
         months = "".join(f'<a class="m" href="/dash/{name}?k={k}&month={ym}">{dt.date(int(ym[:4]), int(ym[5:]), 1):%b %Y}</a>'
                          for ym in months_back(6))
@@ -324,27 +399,80 @@ def index_page(user: dict, k: str) -> str:
                   + f'<label>From <input type="date" name="from" required value="{today.replace(day=1).isoformat()}" max="{today.isoformat()}"></label>'
                   f'<label>To <input type="date" name="to" required value="{today.isoformat()}" max="{today.isoformat()}"></label>'
                   f'<button type="submit">Open this period →</button></form>')
-        rows.append(f'<section><div class="t"><h2>{html.escape(title)}</h2><p>{html.escape(sub)}</p></div>'
-                    f'<a class="go" href="/dash/{name}?k={k}">{"Open financial year to date" if name in FY_DEFAULT else "Open this month"} →</a><div class="ms">{months}{extra}</div>{custom}</section>')
-    body = "".join(rows) or "<p class='e'>No dashboards are available for your role yet.</p>"
-    return f"""<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>{html.escape(config.ASSISTANT_NAME)} · Live dashboards</title><style>
-:root{{color-scheme:dark}}*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;font:14px/1.5 Inter,Segoe UI,system-ui,sans-serif;color:#e8edf5;
-background:radial-gradient(800px 500px at 50% 0,rgba(52,140,220,.18),transparent 70%),#04070e;padding:28px 16px}}
-.w{{max-width:880px;margin:0 auto}}h1{{font-weight:600;letter-spacing:.24em;font-size:18px;margin:0}}h1 b{{color:#d7b36a;font-weight:500}}
-.sub{{color:#7c889c;margin:6px 0 24px}}section{{border:1px solid rgba(255,255,255,.08);background:rgba(255,255,255,.03);border-radius:16px;padding:18px;margin-bottom:14px}}
-h2{{margin:0;font-size:16px;font-weight:600}}.t p{{margin:2px 0 12px;color:#7c889c;font-size:12.5px}}
+        if name in snap:
+            cards.append((name, f'<section data-n="{html.escape(name)}">{tools}<div class="t"><h2>{html.escape(title)}</h2><p>{html.escape(sub)}</p></div>'
+                                f'<a class="go" href="/dash/{name}?k={k}">Open live stock →</a></section>'))
+            continue
+        cards.append((name, f'<section data-n="{html.escape(name)}">{tools}<div class="t"><h2>{html.escape(title)}</h2><p>{html.escape(sub)}</p></div>'
+                            f'<a class="go" href="/dash/{name}?k={k}">{"Open financial year to date" if name in fyd else "Open this month"} →</a><div class="ms">{months}{extra}</div>{custom}</section>'))
+    saved = get_order(user)
+    pos = {n: i for i, n in enumerate(saved)}
+    default = [n for n, _ in cards]
+    cards.sort(key=lambda c: (pos.get(c[0], len(saved) + default.index(c[0]))))
+    body = "".join(h for _, h in cards) or "<p class='e'>No dashboards are available for your role yet.</p>"
+    ACC = ('<a href="/admin/dashboard-access" style="padding:8px 14px;border-radius:10px;border:1px solid var(--chipb);background:var(--btn);color:var(--chip);font-weight:600;text-decoration:none">🔐 Access</a>' if store.get_role(user["role"]).get("is_admin") else '')
+    arrange = ('<div class="bar">' + ACC + '<button type="button" id="arr">↕ Arrange</button><button type="button" id="rst" hidden>Reset order</button>'
+               '<button type="button" id="thm" title="Dark / light">' + THM + ' Theme</button><span id="msg"></span></div>') if len(cards) > 1 else \
+              '<div class="bar">' + ACC + '<button type="button" id="thm">' + THM + ' Theme</button></div>'
+    return f"""<!doctype html><html lang="en" data-theme="dark"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{html.escape(config.ASSISTANT_NAME)} · Live dashboards</title>
+<script>(function(){{var t=null;try{{t=localStorage.getItem('dash-theme')}}catch(e){{}}document.documentElement.setAttribute('data-theme',t==='light'?'light':'dark')}})();</script><style>
+:root[data-theme=dark]{{color-scheme:dark;--bg:#04070e;--glow:rgba(52,140,220,.18);--tx:#e8edf5;--mu:#7c889c;--card:rgba(255,255,255,.03);--ln:rgba(255,255,255,.08);--chip:#cfe7ff;--chipb:rgba(120,200,255,.25);--in:#0a1424;--gold:#d7b36a;--btn:rgba(59,140,255,.15);--acc:#3b8cff}}
+:root[data-theme=light]{{color-scheme:light;--bg:#eef2f8;--glow:rgba(52,140,220,.12);--tx:#121826;--mu:#5b6578;--card:#fff;--ln:rgba(20,30,50,.12);--chip:#1d4f86;--chipb:rgba(30,90,160,.3);--in:#fff;--gold:#9a6b12;--btn:rgba(59,140,255,.1);--acc:#2563eb}}
+*{{box-sizing:border-box}}body{{margin:0;min-height:100vh;font:14px/1.5 Inter,Segoe UI,system-ui,sans-serif;color:var(--tx);
+background:radial-gradient(800px 500px at 50% 0,var(--glow),transparent 70%),var(--bg);padding:28px 16px}}
+.w{{max-width:880px;margin:0 auto}}h1{{font-weight:600;letter-spacing:.24em;font-size:18px;margin:0}}h1 b{{color:var(--gold);font-weight:500}}
+.sub{{color:var(--mu);margin:6px 0 14px}}section{{position:relative;border:1px solid var(--ln);background:var(--card);border-radius:16px;padding:18px;margin-bottom:14px;transition:box-shadow .15s,border-color .15s}}
+h2{{margin:0;font-size:16px;font-weight:600}}.t p{{margin:2px 0 12px;color:var(--mu);font-size:12.5px}}
 .go{{display:inline-block;padding:10px 16px;border-radius:12px;background:linear-gradient(135deg,#7fd6ff,#3b8cff);color:#04111f;font-weight:700;text-decoration:none}}
-.ms{{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}}.m{{padding:6px 11px;border-radius:999px;border:1px solid rgba(120,200,255,.25);color:#cfe7ff;text-decoration:none;font-size:12.5px}}
-.m.alt{{border-color:rgba(215,179,106,.4);color:#f0d394}}
-.cr{{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed rgba(120,200,255,.18)}}
-.cr label{{display:flex;gap:6px;align-items:center;color:#9fb3cc;font-size:12.5px}}
-.cr input{{background:#0a1424;color:#e8edf5;border:1px solid rgba(120,200,255,.3);border-radius:10px;padding:7px 9px;font:inherit;color-scheme:dark}}
-.cr button{{padding:8px 14px;border-radius:10px;border:1px solid rgba(120,200,255,.45);background:rgba(59,140,255,.15);color:#cfe7ff;font-weight:600;cursor:pointer}}
-.cr button:hover{{background:rgba(59,140,255,.3)}}.e{{color:#7c889c}}.f{{color:#55607a;font-size:12px;margin-top:20px}}
+.ms{{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}}.m{{padding:6px 11px;border-radius:999px;border:1px solid var(--chipb);color:var(--chip);text-decoration:none;font-size:12.5px}}
+.m.alt{{border-color:rgba(215,179,106,.5);color:var(--gold)}}
+.cr{{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:14px;padding-top:12px;border-top:1px dashed var(--chipb)}}
+.cr label{{display:flex;gap:6px;align-items:center;color:var(--mu);font-size:12.5px}}
+.cr input{{background:var(--in);color:var(--tx);border:1px solid var(--chipb);border-radius:10px;padding:7px 9px;font:inherit}}
+.cr button,.bar button{{padding:8px 14px;border-radius:10px;border:1px solid var(--chipb);background:var(--btn);color:var(--chip);font:inherit;font-weight:600;cursor:pointer}}
+.cr button:hover,.bar button:hover{{filter:brightness(1.25)}}.e{{color:var(--mu)}}.f{{color:var(--mu);font-size:12px;margin-top:20px}}
+.bar{{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:0 0 18px}}#msg{{color:var(--mu);font-size:12.5px}}
+.bar button.on{{background:var(--acc);color:#fff;border-color:var(--acc)}}
+.ar{{display:none;position:absolute;right:12px;top:12px;gap:6px;align-items:center;z-index:2}}
+.ar button{{width:34px;height:34px;border-radius:9px;border:1px solid var(--chipb);background:var(--btn);color:var(--chip);cursor:pointer;font-size:13px}}
+.ar .hd{{font-size:20px;color:var(--mu);cursor:grab;padding:0 4px;user-select:none}}
+body.arr .ar{{display:flex}}body.arr section{{cursor:grab;touch-action:none;user-select:none;border-style:dashed;border-color:var(--chipb)}}
+body.arr section .go,body.arr section .ms,body.arr section .cr{{display:none}}body.arr section{{padding:14px 18px;margin-bottom:8px}}body.arr .t p{{margin-bottom:0}}
+body.arr section .t{{padding-right:130px}}
+section.drag{{opacity:.85;border-color:var(--acc)!important;box-shadow:0 10px 30px -10px var(--acc);cursor:grabbing}}
+section:first-of-type .up,section:last-of-type .dn{{opacity:.3;pointer-events:none}}
 </style></head><body><div class="w"><h1>{html.escape(config.ASSISTANT_NAME)} <b>AI</b></h1>
 <div class="sub">Live dashboards for {html.escape(user['name'])} · data straight from the ERP replica, refreshed when you open them.</div>
-{body}<div class="f">This link is personal and expires automatically. Do not forward it.</div></div></body></html>"""
+{arrange}<div id="list">{body}</div><div class="f">This link is personal and expires automatically. Do not forward it.</div></div>
+<script>
+(function(){{
+var K={json.dumps(k)},DEF={json.dumps(default)},list=document.getElementById('list'),msg=document.getElementById('msg'),arr=document.getElementById('arr'),rst=document.getElementById('rst');
+document.getElementById('thm').onclick=function(){{var t=document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',t);try{{localStorage.setItem('dash-theme',t)}}catch(e){{}}}};
+if(!arr)return;
+function secs(){{return Array.prototype.slice.call(list.querySelectorAll('section[data-n]'))}}
+function order(){{return secs().map(function(s){{return s.getAttribute('data-n')}})}}
+var t0=null;function say(s){{if(msg)msg.textContent=s}}
+function save(names){{say('Saving…');fetch('/api/dash-order?k='+encodeURIComponent(K),{{method:'POST',headers:{{'Content-Type':'application/json'}},body:JSON.stringify({{order:names}})}})
+ .then(function(r){{if(!r.ok)throw 0;say('Order saved ✓');clearTimeout(t0);t0=setTimeout(function(){{say('')}},2500)}}).catch(function(){{say('Could not save - the order is kept on this screen only')}})}}
+var dirty=false;function moved(){{dirty=true;say('Drag cards or use ▲ ▼ · press Done to save')}}
+arr.onclick=function(){{var on=!document.body.classList.contains('arr');document.body.classList.toggle('arr',on);arr.classList.toggle('on',on);arr.textContent=on?'✓ Done':'↕ Arrange';rst.hidden=!on;
+if(on)say('Drag cards or use ▲ ▼ · press Done to save');else if(dirty){{dirty=false;save(order())}}else say('')}};
+rst.onclick=function(){{var m={{}};secs().forEach(function(s){{m[s.getAttribute('data-n')]=s}});DEF.forEach(function(n){{if(m[n])list.appendChild(m[n])}});dirty=false;save([]);}};
+list.addEventListener('click',function(e){{var b=e.target.closest('.up,.dn');if(!b)return;var s=b.closest('section');if(b.classList.contains('up')&&s.previousElementSibling)list.insertBefore(s,s.previousElementSibling);
+ else if(b.classList.contains('dn')&&s.nextElementSibling)list.insertBefore(s.nextElementSibling,s);moved();b.focus()}});
+var dragS=null,pid=null,sy=0;
+list.addEventListener('pointerdown',function(e){{if(!document.body.classList.contains('arr')||e.button>0||e.target.closest('button'))return;var s=e.target.closest('section');if(!s)return;
+ dragS=s;pid=e.pointerId;sy=e.clientY;s.classList.add('drag');try{{list.setPointerCapture(pid)}}catch(x){{}}e.preventDefault()}});
+list.addEventListener('pointermove',function(e){{if(!dragS||e.pointerId!==pid)return;e.preventDefault();
+ var others=secs().filter(function(x){{return x!==dragS}}),y=e.clientY,before=null;
+ for(var i=0;i<others.length;i++){{var r=others[i].getBoundingClientRect();if(y<r.top+r.height/2){{before=others[i];break}}}}
+ if(before!==dragS.nextElementSibling||(!before&&dragS!==list.lastElementChild)){{if(before)list.insertBefore(dragS,before);else list.appendChild(dragS);moved()}}
+ if(y<60)window.scrollBy(0,-12);else if(y>innerHeight-60)window.scrollBy(0,12)}});
+function endDrag(e){{if(!dragS||(e&&e.pointerId!==pid))return;dragS.classList.remove('drag');dragS=null;try{{list.releasePointerCapture(pid)}}catch(x){{}}pid=null}}
+list.addEventListener('pointerup',endDrag);list.addEventListener('pointercancel',endDrag);
+}})();
+</script></body></html>"""
 
 
 def loading_page(target: str) -> str:

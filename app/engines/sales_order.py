@@ -376,6 +376,46 @@ def fetch(source: str, allowed: list[str]) -> tuple[list[list], str, dict]:
     return [list(res["columns"])] + [list(r) for r in res["rows"]], sql, {k: v for k, v in used.items() if v}
 
 
+DISP_SOURCE = "VIEW_SALE_INVOICE_PBI"
+
+
+def dispatch_daily(allowed: list[str]) -> dict | None:
+    """MT dispatched per day by invoice date (any order month) from the sale invoice view -> D['disp'] = {d0, q[]}.
+    The order view only has a running 'executed' total per order line (no dispatch date), so month dispatch comes from here."""
+    try:
+        info = datadb.describe_tables([DISP_SOURCE], allowed)[0]
+        if info.get("error"):
+            return None
+        names = {norm(c["name"]): c["name"] for c in info["columns"]}
+        dcol = next((names[k] for k in ("saledate", "salebilldate", "billdate", "invoicedate") if k in names), None)
+        qcol = next((names[k] for k in ("salesqtymt", "dispatchqtymt", "dispqtymt") if k in names), None)
+        if not dcol or not qcol:
+            log.warning("%s: no sale date / qty MT column - dispatch card skipped", DISP_SOURCE)
+            return None
+        res = datadb.run_select(f"SELECT `{dcol}`, SUM(`{qcol}`) FROM `{DISP_SOURCE}` GROUP BY `{dcol}`", allowed,
+                                max_rows=500_000, timeout=config.ENGINE_QUERY_TIMEOUT_SECONDS)
+        m: dict = {}
+        for d, q in res["rows"]:
+            k = pday(d)
+            if k is not None:
+                m[k] = m.get(k, 0.0) + float(q or 0)
+        if not m:
+            return None
+        d0, d1 = min(m), max(m)
+        return {"d0": d0, "q": [round(m.get(d, 0.0), 3) for d in range(d0, d1 + 1)], "src": DISP_SOURCE, "col": qcol, "date": dcol}
+    except Exception:
+        log.warning("dispatch (invoice) read failed", exc_info=True)
+        return None
+
+
+def disp_sum(D: dict, a: int, b: int) -> float | None:
+    X = D.get("disp")
+    if not X:
+        return None
+    q, o = X["q"], X["d0"]
+    return sum(q[i - o] for i in range(max(a, o), min(b, o + len(q) - 1) + 1))
+
+
 # ------------------------------------------------------------------ order book cache (the view is read once, shared)
 _CACHE: dict = {}
 _CLOCK = threading.Lock()
@@ -387,6 +427,7 @@ def _load(source: str, allowed: list[str], asof: int) -> dict:
     rows, sql, used = fetch(source, allowed)
     t1 = time.time()
     D = build_d(rows, asof, source)
+    D["disp"] = dispatch_daily(allowed)
     t2 = time.time()
     oi = rows[0].index(used["odate"]) if used.get("odate") in rows[0] else -1
     sample = [r[oi] for r in rows[1:400] if oi >= 0 and r[oi] not in (None, "")]
@@ -410,13 +451,14 @@ def order_book(source: str, allowed: list[str], asof: int) -> dict:
         age = time.time() - hit["t"] if hit else 1e9
         if hit and hit["asof"] == asof and age < config.SO_CACHE_SECONDS:
             return hit
-        if hit and hit["asof"] == asof and age < config.SO_STALE_SECONDS:
+        if hit and age < max(config.SO_STALE_SECONDS, 36 * 3600):   # perm-fix: serve the last copy (even yesterday's) while refreshing
             if key not in _BUSY:
                 _BUSY.add(key)
 
                 def bg():
                     try:
                         ent = _load(source, allowed, asof)
+                        _page(ent)                       # page ready before anyone sees the new copy
                         with _CLOCK:
                             _CACHE[key] = ent
                     except Exception:
@@ -434,11 +476,15 @@ def order_book(source: str, allowed: list[str], asof: int) -> dict:
 def warm(allowed: list[str] | None = None):
     """Read the order book in the background at start-up so the first dashboard opens fast."""
     def go():
-        try:
-            today = dt.datetime.now(ZoneInfo(config.TIMEZONE)).date()
-            order_book(DEFAULT_SOURCE, allowed or ["*"], _day(today))
-        except Exception:
-            log.warning("sales order warm-up failed", exc_info=True)
+        while True:                                    # keeper: book + page always ready, nobody waits for a reload
+            try:
+                today = dt.datetime.now(ZoneInfo(config.TIMEZONE)).date()
+                b = order_book(DEFAULT_SOURCE, allowed or ["*"], _day(today))
+                if b.get("page") is None:
+                    _page(b)
+            except Exception:
+                log.warning("sales order keeper failed", exc_info=True)
+            time.sleep(max(120, config.SO_CACHE_SECONDS // 2))
     threading.Thread(target=go, daemon=True).start()
 
 
@@ -520,6 +566,59 @@ def proof(ent: dict, source: str, allowed: list[str], d1: dt.date, d2: dt.date, 
         out["rows"].append([name, a, b, round(a - b, 3), "✅ match" if ok else "❌ differs"])
     out["ok"] = all(r[4].startswith("✅") for r in out["rows"])
     return out
+
+
+SQLK = {"cust": "", "sp": "UNASSIGNED", "grp": "", "ctype": "UNSPECIFIED", "itype": "", "grade": "OTHER", "ctry": "UNSPECIFIED", "finish": "NA"}
+
+
+def proof_live(allowed: list[str], spec: dict) -> dict:
+    """Live reconciliation for the dashboard's current slicers: re-total the same selection straight from the view."""
+    today = dt.datetime.now(ZoneInfo(config.TIMEZONE)).date()
+    ent = order_book(DEFAULT_SOURCE, allowed, _day(today))
+    u = ent["used"]
+    dexpr = _date_sql(u["odate"], ent["date_sample"]) if u.get("odate") else None
+    if not dexpr:
+        return {"ok": False, "error": "Order-date format in the view not recognised - SQL check not possible."}
+    d1, d2 = dt.date.fromisoformat(spec["from"]), dt.date.fromisoformat(spec["to"])
+    esc = lambda s: str(s).replace("\\", "\\\\").replace("'", "''")
+    q = lambda k: f"`{u[k]}`" if u.get(k) else "0"
+    w = [f"{dexpr} BETWEEN '{d1.isoformat()}' AND '{d2.isoformat()}'", f"{q('ord')} IS NOT NULL AND TRIM({q('ord')}) <> ''"]
+    months = spec.get("months")
+    if months is not None:
+        ms = [m for m in months if re.fullmatch(r"\d{4}-\d{2}", str(m))]
+        w.append(f"DATE_FORMAT({dexpr}, '%Y-%m') IN ({', '.join(chr(39) + m + chr(39) for m in ms)})" if ms else "1 = 0")
+    for k, vals in (spec.get("eq") or {}).items():
+        if k not in SQLK or not u.get(k) or not vals:
+            continue
+        col, ph = u[k], SQLK[k]
+        real = [str(v) for v in vals if str(v) and str(v) != ph]
+        parts = [f"UPPER(TRIM(`{col}`)) IN ({', '.join(chr(39) + esc(v.upper()) + chr(39) for v in real)})"] if real else []
+        if len(real) < len(vals):
+            parts.append(f"(`{col}` IS NULL OR TRIM(`{col}`) = '')")
+        w.append("(" + " OR ".join(parts) + ")")
+    where = "WHERE " + "\n  AND ".join(w)
+    um = f"UPPER(TRIM({q('um')}))" if u.get("um") else "'KG'"
+    sql = (f"SELECT {um} AS uom, COUNT(*) AS order_lines, SUM({q('qty')}) AS order_qty, SUM({q('canc')}) AS cancelled_qty,\n"
+           f"  SUM({q('net')}) AS net_qty, SUM({q('exe')}) AS executed_qty, SUM(GREATEST({q('pend')}, 0)) AS pending_qty,\n"
+           f"  SUM({q('mat')}) AS material_value_inr\nFROM `{DEFAULT_SOURCE}`\n{where}\nGROUP BY {um}")
+    sql2 = f"SELECT COUNT(*) AS order_lines, COUNT(DISTINCT TRIM({q('ord')})) AS orders FROM `{DEFAULT_SOURCE}`\n{where}"
+    r1 = datadb.run_select(sql, allowed, max_rows=100, timeout=config.ENGINE_QUERY_TIMEOUT_SECONDS)
+    r2 = datadb.run_select(sql2, allowed, max_rows=5, timeout=config.ENGINE_QUERY_TIMEOUT_SECONDS)
+    f = lambda v: float(v or 0)
+    kg = {k: 0.0 for k in ("order_qty", "cancelled_qty", "net_qty", "executed_qty", "pending_qty")}
+    pcs = dict(kg)
+    val = 0.0
+    for row in r1["rows"]:
+        d = dict(zip(r1["columns"], row))
+        tgt = pcs if _um(d["uom"]) == "NO" else kg
+        for k in kg:
+            tgt[k] += f(d[k])
+        val += f(d["material_value_inr"])
+    tot = dict(zip(r2["columns"], r2["rows"][0])) if r2["rows"] else {"order_lines": 0, "orders": 0}
+    return {"ok": True, "lines": int(tot["order_lines"] or 0), "orders": int(tot["orders"] or 0),
+            "kg": {k: round(v / 1000, 3) for k, v in kg.items()}, "pcs": {k: round(v, 3) for k, v in pcs.items()},
+            "value_cr": round(val / 1e7, 4), "sql": sql + ";\n\n" + sql2 + ";",
+            "checked_at": dt.datetime.now(ZoneInfo(config.TIMEZONE)).strftime("%d-%m-%Y %H:%M:%S")}
 
 
 def proof_html(p: dict) -> str:
@@ -645,7 +744,9 @@ def run(skill: dict, from_date: str, to_date: str, allowed: list[str], section: 
     otd = lambda x: (1 - x["late"] / x["exe"]) * 100 if x["exe"] > 0 else None
     kp = [card("Net booked", r2(T["net"]), r2(P["net"]), unit="MT", better="up", note=f"₹ {TV['net']:,.2f} Cr"),
           card("Net booked value", r2(TV["net"]), r2(PV["net"]), unit="₹ Cr", better="up"),
-          card("Executed", r2(T["exe"]), r2(P["exe"]), unit="MT", better="up", note=f"₹ {TV['exe']:,.2f} Cr"),
+          card("Executed (orders booked in period)", r2(T["exe"]), r2(P["exe"]), unit="MT", better="up", note=f"₹ {TV['exe']:,.2f} Cr"),
+          *([card("Dispatched (invoice date)", r2(disp_sum(D, a, b)), r2(disp_sum(D, pa, pb)), unit="MT", better="up",
+                  note="all orders invoiced in these dates (" + D["disp"]["src"] + ")")] if D.get("disp") else []),
           card("Fulfilment", r2(_ratio(T["exe"], T["net"]) or 0), r2(_ratio(P["exe"], P["net"]) or 0), "percent", better="up",
                note="executed ÷ net booked"),
           card("Pending", r2(T["pend"]), None, unit="MT", note=f"₹ {TV['pend']:,.2f} Cr", group="Delivery"),
@@ -782,7 +883,7 @@ def run(skill: dict, from_date: str, to_date: str, allowed: list[str], section: 
               ("Value column (Material Value INR) present", D["hasV"]),
               ("Salesperson table = period total", abs(sum(r[1] for r in sp_rows) - T["net"]) < 0.05)]
     summary = {"period": label, "compared_with": plabel, "as_of": today.isoformat(), "lines_in_view": D["n"],
-               "net_mt": r2(T["net"]), "net_cr": r2(TV["net"]), "executed_mt": r2(T["exe"]), "pending_mt": r2(T["pend"]),
+               "net_mt": r2(T["net"]), "net_cr": r2(TV["net"]), "executed_mt": r2(T["exe"]), "dispatched_mt_invoice_date": r2(disp_sum(D, a, b)) if D.get("disp") else None, "pending_mt": r2(T["pend"]),
                "overdue_mt": r2(T["od"]), "on_time_pct": r2(otd(T)) if otd(T) is not None else None,
                "fulfilment_pct": r2(_ratio(T["exe"], T["net"]) or 0), "cancelled_mt": r2(T["canc"]),
                "previous": {"net_mt": r2(P["net"]), "net_cr": r2(PV["net"]), "on_time_pct": r2(otd(P)) if otd(P) is not None else None} if has_prev else None,

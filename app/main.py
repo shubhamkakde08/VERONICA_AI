@@ -37,7 +37,7 @@ async def lifespan(_app: FastAPI):
     except Exception as e:
         log.warning("free voice not started: %s", e)
     try:                                                   # new report skills shipped with an update: load once if missing
-        for f in ("issue_dashboard.json", "sales_dispatch_dashboard.json", "director_mis.json"):
+        for f in ("issue_dashboard.json", "sales_dispatch_dashboard.json", "director_mis.json", "stock_mis_dashboard.json", "machine_capacity_vs_actual.json", "stock_intelligence.json", "venus_nexus.json", "fitting_trading_pl.json", "tubingprod.json"):
             p = Path(__file__).resolve().parent.parent / "examples" / "skills" / f
             if p.exists() and not store.get_skill(p.stem):
                 store.save_skill(json.loads(p.read_text(encoding="utf-8")), changed_by="seed")
@@ -400,6 +400,25 @@ def dash_index(request: Request, k: str = ""):
     return dash.index_page(user, k)
 
 
+@app.post("/api/dash-proof/{name}")
+async def dash_proof(name: str, request: Request, k: str = ""):
+    """Proof panel inside a dashboard: re-total the user's current selection straight from MySQL."""
+    from . import dash
+    user = dash.check_token(k)
+    if not user:
+        raise HTTPException(401, "This dashboard link has expired - open it again from VERONICA.")
+    if _link_guard(request, user, f"dashboard proof '{name}'"):
+        raise HTTPException(403, "Not allowed from this network.")
+    try:
+        spec = await request.json()
+        return await run_in_threadpool(dash.live_proof, user, name, spec)
+    except PermissionError as e:
+        raise HTTPException(403, str(e))
+    except Exception as e:
+        log.exception("live proof failed")
+        return {"ok": False, "error": f"Live check could not run: {str(e)[:250]}"}
+
+
 @app.get("/dash/{name}", response_class=HTMLResponse)
 async def dash_open(name: str, request: Request, k: str = "", month: str = "", unit: str = "kg", div: str = "BOTH", go: str = "",
                     d_from: str = Query("", alias="from"), d_to: str = Query("", alias="to")):
@@ -432,6 +451,11 @@ async def dash_open(name: str, request: Request, k: str = "", month: str = "", u
                                              "The data could not be prepared just now. Please try again in a minute — "
                                              "if it keeps happening, the IT team has been notified in the log."
                                              + (f"\n\nAdmin detail: {str(e)[:300]}" if admin else "")), status_code=500)
+    if "gzip" in request.headers.get("accept-encoding", "").lower() and len(page) > 50_000:      # 11 MB page -> ~3 MB on the wire
+        import gzip
+        gz = await run_in_threadpool(gzip.compress, page, 5)
+        return Response(gz, media_type="text/html; charset=utf-8",
+                        headers={"Cache-Control": "no-store", "Content-Encoding": "gzip", "Vary": "Accept-Encoding"})
     return HTMLResponse(page.decode("utf-8"), headers={"Cache-Control": "no-store"})
 
 
@@ -463,7 +487,7 @@ def me(user: dict = Depends(current_user)):
             "data_synced_at": str(datadb.last_sync() or ""), "themes": store.user_themes(user),
             "channels": {"telegram": bool(config.TELEGRAM_BOT_TOKEN and config.TELEGRAM_ENABLED), "whatsapp": bool(config.WHATSAPP_TOKEN and config.WHATSAPP_PHONE_ID),
                          "mail": bool(config.SMTP_HOST and config.SMTP_USER)},
-            "skills": [{"name": s["name"], "title": s["title"]} for s in store.list_skills(user)]}
+            "skills": [{"name": s["name"], "title": s["title"]} for s in store.list_skills(user)] + _dash_access.me_entries(user)}
 
 
 class ChatIn(BaseModel):
@@ -1240,3 +1264,36 @@ def get_file(folder: str, filename: str, request: Request, e: str = "", s: str =
     inline = p.suffix in (".png", ".pdf")
     return FileResponse(p, filename=filename,
                         content_disposition_type="inline" if inline else "attachment")
+
+
+# ------------------------------------------------------------------ VENUS LENS (docs/lens/PRD.md): view-only ERP explorer at /lens
+from . import lens as _lens  # noqa: E402
+app.include_router(_lens.router)
+
+
+# ------------------------------------------------------------------ dashboards page: each user's own card order
+@app.post("/api/dash-order")
+async def dash_order(request: Request, k: str = ""):
+    from . import dash
+    user = dash.check_token(k)
+    if not user:
+        raise HTTPException(401, "This dashboard link has expired - open it again from VERONICA.")
+    if _link_guard(request, user, "dashboard order"):
+        raise HTTPException(403, "Not allowed.")
+    try:
+        body = await request.json()
+    except Exception:
+        body = {}
+    names = body.get("order") if isinstance(body, dict) else None
+    if not isinstance(names, list) or len(names) > 100 or not all(isinstance(x, str) for x in names):
+        raise HTTPException(400, "Bad order.")
+    return {"order": dash.set_order(user, names)}
+
+
+# ------------------------------------------------------------------ per-user dashboard rights (admin page)
+from . import dash_access as _dash_access  # noqa: E402
+app.include_router(_dash_access.router)
+from . import stock_gdm as _stock_gdm  # noqa: E402
+app.include_router(_stock_gdm.router)
+from . import fitting_stock as _fitting_stock
+app.include_router(_fitting_stock.router)

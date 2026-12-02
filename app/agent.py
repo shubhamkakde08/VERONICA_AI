@@ -1126,6 +1126,13 @@ def expand_slash(text: str, user: dict) -> tuple[str, dict | None]:
         target = f" Update the existing report /{rest.split()[0].lstrip('/')}." if rest else ""
         return (f"I want to teach you a new report (or change one).{target} "
                 f"Start the teaching interview. {rest}").strip(), None
+    try:                                     # /dashboards, /stock-mis ... = live dashboard links
+        from . import dash_access
+        _d = dash_access.slash(cmd, user)
+        if _d:
+            return _d, None
+    except Exception:
+        pass
     s = find_skill_by_command(cmd)
     if not s:
         return text, None
@@ -1149,6 +1156,13 @@ def effective_role(user: dict) -> dict:
         named = {a.lower() for a in role.get("allowed_tables") or []}
         role["allowed_tables"] = list(role.get("allowed_tables") or []) + [
             "!" + t for t in config.PRIVATE_TABLES if t.lower() not in named]
+    try:                                     # views of dashboards an admin granted to this user
+        from . import dash_access
+        _x = dash_access.extra_tables(user)
+        if _x:
+            role["allowed_tables"] = list(role.get("allowed_tables") or []) + _x
+    except Exception:
+        pass
     lock = (user.get("division") or "").upper()
     if lock in ("U1", "U2"):                 # division lock: only that division's data, enforced on the server
         role["division_lock"] = lock
@@ -1432,6 +1446,8 @@ def handle_message(user: dict, text: str, channel: str, chat_key: str,
     ctx.reply.text = final_text or ("✅ Done." if ctx.reply.files or ctx.reply.tables else "…")
     if ctx.reply.denied and not (ctx.reply.files or ctx.reply.preview or ctx.reply.kpis):
         ctx.reply.text = denied_message(text)            # one fixed polite line: no role, views or reasons, ever
+    elif ctx.reply.denied:                               # a first try was outside the access, then the allowed part
+        ctx.reply.denied = False                         # was delivered: no red 'access restricted' banner
     for note in dict.fromkeys(getattr(ctx.reply, "text_notes", [])):
         ctx.reply.text += f"\n\nℹ️ {note}"
     if remember:
